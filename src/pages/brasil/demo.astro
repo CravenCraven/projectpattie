@@ -3,7 +3,8 @@ import { getCollection } from 'astro:content';
 import corpus from '../../data/corpus-sample.json';
 import roadmap from '../../data/roadmap.json';
 const rmGroup = (s: string) => s === 'Done' ? 'done' : (s === 'Partly' || s === 'In progress') ? 'now' : s === 'Dropped' ? 'dropped' : 'next';
-const rmItems = roadmap.phases.flatMap(p => p.items);
+const rmPhases = roadmap.phases.map(p => ({ ...p, items: p.items.filter(m => m.status !== 'Dropped') }));
+const rmItems = rmPhases.flatMap(p => p.items);
 const rmTotal = rmItems.length;
 const rmDone = rmItems.filter(m => m.status === 'Done').length;
 const rmNow = rmItems.filter(m => rmGroup(m.status) === 'now').length;
@@ -715,7 +716,7 @@ div.try{background:var(--petrol);padding:22px 24px;display:grid;grid-template-co
   </div>
   <div class="progress"><i style={`width:${rmDone / rmTotal * 100}%`}></i><em style={`width:${rmNow / rmTotal * 100}%`}></em></div>
   <div class="phases">
-    {roadmap.phases.map((ph, i) => (
+    {rmPhases.map((ph, i) => (
       <div class="phase">
         <header class={`ph${i % 5 + 1}`}><div>{ph.title}</div><span>{ph.items.filter(m => m.status === 'Done').length}/{ph.items.length}</span></header>
         <ul>
