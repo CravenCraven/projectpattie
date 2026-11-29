@@ -1,0 +1,217 @@
+---
+title: "I copied pgAdmin and got dpage/wallabag4"
+description: "Wallabag is my new read-it-later app, running on my cluster with its database handed to an operator. Getting there took one find-and-replace that was too greedy, a commit that never happened, and a push my other Mac beat me to."
+tags: ["wallabag", "kubernetes", "cnpg", "postgres", "flux", "cloudflare-tunnel", "homelab"]
+date: 2026-11-27
+category: devops
+homelab: kubecraft
+readTime: 7
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · November 27, 2026 · 7 min read</div>
+
+<h1 class="pp-title">I copied pgAdmin<br/><em>and got dpage/wallabag4.</em></h1>
+
+<p class="pp-subtitle">Wallabag is my new read-it-later app, running on my cluster with its database handed to an operator. Getting there took one find-and-replace that was too greedy, a commit that never happened, and a push my other Mac beat me to.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">wallabag</span>
+  <span class="pp-tag">kubernetes</span>
+  <span class="pp-tag">cnpg</span>
+  <span class="pp-tag">postgres</span>
+  <span class="pp-tag">flux</span>
+  <span class="pp-tag">cloudflare-tunnel</span>
+  <span class="pp-tag">homelab</span>
+</div>
+
+Wallabag has been on my list since September. It's a read-it-later app. You save an article, it pulls out the text and the images, and you read it later without the ads and the popups.
+
+It's up now, at wallabag.projectpattie.com. Three pods, all `1/1`, zero restarts.
+
+{/* TODO: one or two lines about the first thing you saved, or the Homepage tile showing up */}
+
+## A few decisions first
+
+**No Authentik.** Almost every app I put on the internet sits behind Authentik. Not this one. Wallabag has a phone app and a browser extension, and they log in through Wallabag's own API. Authentik's forward auth sits in front of everything, so it would block them. Same reason Vaultwarden doesn't have it. Wallabag's own login protects it, and I turned sign-ups off so nobody else can make an account.
+
+**Postgres, but not the way I usually do it.** For n8n and Paperless I built Postgres myself, as a StatefulSet. This time I used CNPG, an operator I already run on this cluster for another project.
+
+I went back and forth on this one. Here's how it shook out for me:
+
+| | StatefulSet | CNPG |
+|---|---|---|
+| Files I write | Service, StatefulSet, secret values | One short `Cluster` file |
+| Password | I make it, encrypt it, hope I didn't encrypt a placeholder | CNPG makes it |
+| Backups | On me | Built in, once I have S3 |
+| When it breaks | I'm debugging Postgres | I'm debugging Postgres and the operator |
+
+The password row is the one that got me. I have encrypted placeholder values into a secret before. `pick-a-username` and `paste-second-value` both made it into encrypted secrets once. CNPG just makes a secret called `wallabag-db-app` and Wallabag reads from it.
+
+**Redis too.** Wallabag only needs it for bulk imports, but it's tiny, and I already had one from Paperless to copy.
+
+## The database file
+
+This is the whole thing:
+
+```yaml
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: wallabag-db
+  namespace: wallabag
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  storage:
+    size: 2Gi
+    storageClass: local-path
+  affinity:
+    nodeSelector:
+      workload: heavy
+  bootstrap:
+    initdb:
+      database: wallabag
+      owner: wallabag
+```
+
+`bootstrap.initdb` says: make an empty database called `wallabag`, owned by a user called `wallabag`. From that, CNPG builds the pod, the disk, the password secret, and a Service called `wallabag-db-rw` that always points at the main database.
+
+One thing I had to look up: CNPG doesn't take a plain `nodeSelector` at the top. It goes inside `affinity`. The Scheduling page in their docs has it.
+
+And one thing I didn't have to look up but got wrong anyway. The instructions said "make it 2," meaning two spaces of indent. I typed a 2. So for a minute my file said `nodeSelector: 2`, which tells Kubernetes the node selector is the number two. Deleted it, counted my spaces with `:set list`, moved on.
+
+## The find-and-replace
+
+For the app itself I copied my pgAdmin deployment. It's also one container with one disk, so the shape is the same. Then I ran this in Neovim to swap every pgadmin for wallabag:
+
+```
+:%s/pgadmin/wallabag/g
+```
+
+It worked. It worked a little too well. My image line came out as:
+
+```yaml
+image: dpage/wallabag4:9.18.0
+```
+
+pgAdmin's image is `dpage/pgadmin4`. The replace didn't know that was an image name and not just a name. That image doesn't exist anywhere.
+
+Then I actually read the rest of the file, and pgAdmin was all over it:
+
+- It was set to run as user 5050. That's pgAdmin's user. Wallabag starts as root so it can open port 80, then drops down to a safer user on its own. Forcing 5050 would have crashed it.
+- The env vars were pgAdmin's settings with "wallabag" pasted into the names. `wallabag_DEFAULT_EMAIL`. Wallabag has no idea what that is.
+- The health checks pointed at `/misc/ping`, which is pgAdmin's health page. Wallabag doesn't have one. The pod would have failed its checks forever.
+
+I knew this rule already, from my Audiobookshelf copy: copy when you're changing values, write fresh when you're changing structure. Find-and-replace is great for names. Then you read every single line.
+
+## The probes
+
+This was the part I didn't expect to think about.
+
+With CNPG, the database already exists before Wallabag starts. Wallabag's startup script sees a database that's already there and leaves it alone, so it never builds its tables. You run its install command by hand, once.
+
+Until you do, the login page errors. So if the liveness check hits the login page, Kubernetes decides the app is dead and restarts it. Over and over. While I'm trying to run a command inside it.
+
+So I split them:
+
+- **Readiness** checks `/login`. If it fails, Kubernetes just doesn't send visitors yet. No restart.
+- **Liveness** only checks that something is listening on port 80. It restarts the pod only if the web server is actually dead.
+
+Readiness is "can you take visitors?" Liveness is "are you alive?" They can have different answers, and on first boot they do.
+
+## Neovim and I had a disagreement
+
+Pasting the env vars into Neovim mangled the indentation. Again. Instead of fixing it line by line, I wrote the whole file from the terminal:
+
+```bash
+cat > apps/base/wallabag/deployment.yaml <<'EOF'
+...the whole file...
+EOF
+```
+
+Everything between the two `EOF`s goes into the file exactly as written. No editor, nothing to re-indent it. I did the same for the tunnel config and the Homepage config, with `awk` dropping the new lines in at the right spot, because those are the two files where one bad indent breaks every other app too.
+
+## The commit that never happened
+
+Then my terminal started doing this:
+
+```
+bash: [200~kubectl: command not found...
+```
+
+That's bracketed paste. The terminal wraps what you paste in invisible markers, and bash was reading them as part of the command. Another time it ate the first two letters of `flux` and tried to run `ux`.
+
+I fixed that and moved on. Pushed, reconciled, checked the pods:
+
+```
+No resources found in wallabag namespace.
+```
+
+Nothing. So I asked Git what GitHub actually had:
+
+```bash
+git log origin/main --oneline -3
+```
+
+The top commit was still my CommaFeed fix from before. The paste trouble had eaten my commit. Flux was doing its job perfectly. There was just nothing new to do.
+
+## The push my other Mac beat me to
+
+Redid the commit by typing it out. Pushed.
+
+```
+! [rejected]        main -> main (fetch first)
+```
+
+GitHub had something my laptop didn't. I work on this repo from two Macs, and I'd pushed an Uptime Kuma runbook from the other one earlier. Git won't let you push over commits you haven't seen.
+
+```bash
+git fetch origin
+git log --oneline main..origin/main
+git pull --rebase origin main
+git push origin main
+```
+
+`main..origin/main` means "what's on GitHub that isn't here." One commit, my own runbook. `pull --rebase` lifts my commit off, brings that one in, and sets mine back on top, so the history stays a straight line. `Successfully rebased`. Pushed.
+
+New habit: `git pull --rebase` before I start, not after I get rejected.
+
+## Coming up
+
+```
+wallabag-6ddbbf4b44-mrp22         0/1     Running   0          79s
+wallabag-db-1                     1/1     Running   0          64s
+wallabag-redis-59cd4b4446-fm2xp   1/1     Running   0          79s
+```
+
+Database up, Redis up, Wallabag at `0/1`. That's the readiness check doing exactly what I set it up to do: it's running, but it's not taking visitors until it's installed.
+
+So I ran the installer inside the pod:
+
+```bash
+kubectl exec -it deploy/wallabag -n wallabag -- su -c "/var/www/wallabag/bin/console wallabag:install --env=prod" -s /bin/sh nobody
+```
+
+Step one checks the system: Postgres driver, database connection, database version. All OK. That one table told me the database host was right, and the password CNPG made was reaching Wallabag.
+
+Step two asked if I wanted to reset the database that "already exists." No. CNPG made it and it's empty, and reset would have tried to drop it. Then it asked for an admin user, and I did not name it `wallabag`, because that's the default and this is on the internet.
+
+A minute later:
+
+```
+wallabag-6ddbbf4b44-mrp22         1/1     Running   0          4m43s
+wallabag-db-1                     1/1     Running   0          4m28s
+wallabag-redis-59cd4b4446-fm2xp   1/1     Running   0          4m43s
+```
+
+Three for three. Zero restarts. The liveness choice paid off, because the pod sat there not ready for four minutes and nobody killed it.
+
+## What's left
+
+- **DNS.** I made the public address with `cloudflared tunnel route dns`, out of habit. But I moved all my DNS into OpenTofu last week, so this record lives outside Git. Exactly the thing I wrote a whole post about not doing. It needs to get imported into `dns.tf`.
+- **Backups.** CNPG can back up to S3. I just don't have S3 yet.
+- **The phone app and the extension.** The whole reason I skipped Authentik.
+- **An Uptime Kuma check** so I hear about it on my phone if it goes down.
+
+The full build, every file and every command, is in the runbook in my homelab-kubecraft repo under `docs/runbooks/wallabag.md`.
