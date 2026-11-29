@@ -1,0 +1,233 @@
+---
+title: "I finally said oi to carioca"
+description: "My Tutor personas had a ConfigMap and a Job, but they still weren't on the cluster. Tonight I got Flux to apply them, fixed the one thing that would have broken it later, and talked to all three."
+tags: ["kubernetes", "flux", "gitops", "job", "ollama", "open-webui", "homelab", "brasil"]
+date: 2026-11-28
+category: devops
+homelab: brasil
+readTime: 7
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · November 28, 2026 · 7 min read</div>
+
+<h1 class="pp-title">I finally said oi<br/><em>to carioca.</em></h1>
+
+<p class="pp-subtitle">My Tutor personas had a ConfigMap and a Job, but they still weren't on the cluster. Tonight I got Flux to apply them, fixed the one thing that would have broken it later, and talked to all three.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">kubernetes</span>
+  <span class="pp-tag">flux</span>
+  <span class="pp-tag">gitops</span>
+  <span class="pp-tag">job</span>
+  <span class="pp-tag">ollama</span>
+  <span class="pp-tag">open-webui</span>
+  <span class="pp-tag">homelab</span>
+  <span class="pp-tag">brasil</span>
+</div>
+
+In my last post I built two pieces for my Tutor personas. A ConfigMap that holds the three Modelfiles, and a Job that runs `ollama create` for each one. Both were sitting on a branch. Nothing was on the cluster yet.
+
+Tonight was the last piece: get Flux to apply them. But there was a problem I had to deal with first.
+
+## A Job can't be changed
+
+Once a Job exists, Kubernetes won't let you change its pod template. That's the part under `spec.template`. A Job is a record of one run, so it makes sense that you can't edit it halfway through.
+
+Here's why that matters for me. Kustomize builds my ConfigMap with a hash on the end of the name, like `tutor-modelfiles-86dc58d24m`. The hash comes from the file contents. So when I change a rule in one of my Modelfiles, the hash changes, the ConfigMap name changes, and the Job's volume points at a new name. That's a change to the pod template. Flux tries to apply it and Kubernetes says no.
+
+It would work fine the first time. It would break the first time I tried to fix a persona.
+
+## Picking a fix
+
+I had three options:
+
+1. **`force: true` on my whole Brasil Flux Kustomization.** Flux deletes and recreates anything it can't update. But that's everything in Brasil, not just the Job. My Postgres lives in there too. I don't want that happening by accident.
+2. **`ttlSecondsAfterFinished` on the Job.** TTL is "time to live." Kubernetes deletes the Job some seconds after it finishes. The catch is Flux sees the Job is gone and makes it again. So my personas would rebuild every time Flux checks, for no reason.
+3. **A force annotation on just the Job.** Same idea as the first one, but only for this one object.
+
+I went with the third one.
+
+## Finding it in the docs
+
+I didn't want to be handed the line. I wanted to find it. It's on the Flux docs [Kustomization](https://fluxcd.io/flux/components/kustomize/kustomizations/) page. The page is long, so I just searched for "force" and landed in the section called "Controlling the apply behavior of resources."
+
+The table there has it:
+
+```
+kustomize.toolkit.fluxcd.io/force    Disabled    - Enabled
+```
+
+`Disabled` is the default. `Enabled` turns it on, with a capital E. Right under the table it says the annotations go in the Kubernetes YAML in your Git repo. So it goes in my `job.yaml`, not on the Flux side.
+
+Reading a little further, it says this is meant for Jobs, so they rerun when they change. And it warns that using it on StatefulSets can lose data. That made me feel better about not putting `force` on everything.
+
+## Where it goes
+
+I knew it was an annotation, but I didn't know where annotations go in a Job. So I asked the cluster:
+
+```
+kubectl explain job.metadata
+```
+
+In the list of fields, `annotations` shows up as `map[string]string`, in the same list as `name`. Two things came out of that:
+
+- `annotations` and `name` are in the same section, so they start in the same column.
+- `map[string]string` means a list of key and value pairs, and both sides are text. That's why the value is the word `Enabled`, not `true`.
+
+My first try put the key on the same line as `annotations:`. Neovim went gray. The key needs its own line under it, 2 spaces in. Here's how it ended up:
+
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tutor-create-personas
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: Enabled
+spec:
+```
+
+While I was in there, I somehow scrambled the tutor-drill line too. It said `ol`, a big gap, then `Slama create`. Fixed that.
+
+To check it without touching the cluster:
+
+```
+kubectl kustomize clusters/staging/brasil/tutor | grep force
+```
+
+The annotation showed up in the built Job. Committed and pushed:
+
+```
+git commit -m "feat(tutor): force-recreate persona Job when Modelfiles change"
+```
+
+## Hooking it into Brasil
+
+Flux only applies what my Brasil `kustomization.yaml` lists under `resources`. Everything else in that list is a single file, like `ollama.yaml`. My `tutor` folder is different, it has its own `kustomization.yaml`. Kustomize lets you list a folder too, no `.yaml` on the end.
+
+My first try:
+
+```yaml
+  - fsi-audio-pvc.yaml
+  -tutor
+```
+
+No space after the dash, so YAML didn't read it as a list item and gave me a mapping error. One space fixed it:
+
+```yaml
+  - fsi-audio-pvc.yaml
+  - tutor
+```
+
+Then I checked that the whole Brasil folder still builds:
+
+```
+kubectl kustomize clusters/staging/brasil
+```
+
+A wall of YAML, no errors. Committed and pushed that too.
+
+## Getting it to the cluster
+
+Before opening a PR, I checked which branch Flux is watching:
+
+```
+kubectl -n flux-system get gitrepository -o yaml | grep branch
+```
+
+`main`. So nothing on my branch was going anywhere until I merged it. I opened the pull request on GitHub and merged it myself.
+
+Flux checks on a timer, and I didn't want to wait. First I needed the name of my Brasil Flux Kustomization:
+
+```
+flux get kustomizations -A
+```
+
+Mine is `brasil-apps`. Then:
+
+```
+flux reconcile kustomization brasil-apps -n flux-system --with-source
+```
+
+`--with-source` makes it pull the latest `main` from GitHub first, then apply.
+
+## Did it work?
+
+```
+kubectl -n brasil get jobs
+```
+
+```
+tutor-create-personas   Complete   1/1   2m34s   2m39s
+```
+
+Then the logs:
+
+```
+kubectl -n brasil logs job/tutor-create-personas
+```
+
+Each persona printed the same pattern and ended with `success`:
+
+```
+gathering model components
+using existing layer sha256:2bada8a7...
+using existing layer sha256:eb440283...
+using existing layer sha256:832dd9e0...
+creating new layer sha256:ff965eb4...
+creating new layer sha256:286af2b4...
+writing manifest
+success
+```
+
+An Ollama model is a stack of layers. The "existing" layers are the base qwen model, which all three personas share. The "new" layers are my rules from the Modelfile. "Writing manifest" is Ollama saving the list that says this name is made of these layers.
+
+Last check on the cluster side:
+
+```
+kubectl -n brasil exec deploy/ollama -- ollama list
+```
+
+`tutor-carioca`, `tutor-corretor` and `tutor-drill`, right there with the base model. Each says 4.7 GB, but they share the same base layers, so they're not taking up three times the space.
+
+## Talking to them
+
+In Open WebUI the personas didn't show up in the model menu at first. I logged out and back in and there they were.
+
+My first test went sideways. The chat turned into a whole recipe for dough and spicy chicken. I looked at the top of the chat and it said `qwen2.5:7b-instruct-q4_K_M`. Plain qwen. I wasn't even talking to a persona. So now I always check the name at the top before I judge anything.
+
+**Carioca.** I said hi and asked about the weekend. It came back casual:
+
+```
+E aí! Estou indo bem. E você? Queres fazer alguma coisa especial no fim de semana ou prefere ficar quieto?
+```
+
+Pretty good, except `queres`. That's the `tu` form, which sounds more like Portugal. Someone from Rio would say `quer` or `tá a fim de`. It even mixed `queres` and `prefere` in the same sentence.
+
+**Corretor.** I sent it a sentence with two mistakes in it:
+
+```
+Eu está muito cansado porque eu trabalhou ontem até tarde.
+```
+
+It fixed both:
+
+```
+Eu estou muito cansado porque trabalhei ontem até tarde.
+
+agreement: "Está" should be "estou".
+
+more natural: Eu tô muito cansado pq trabalhei ontem até tarde.
+```
+
+But it only explained one of them. It changed `trabalhou` to `trabalhei` and dropped the second `eu` without saying why.
+
+**Drill.** I asked for the present tense of `ser`. It gave me a model sentence and a word to swap, one at a time. I got one wrong on purpose, `Ela sou estudante`. It gave me the right sentence, but just labeled it "agreement" with no real reason, and went straight to the next one without letting me try again.
+
+## What's next
+
+All three work. They're on the cluster, Flux manages them, and they come from files in my repo. That's what I wanted.
+
+They're not perfect, though. I started a tuning list with the four things I noticed. Each one is a line or two in a Modelfile. And this is the part I'm actually excited about: when I change a Modelfile, the hash changes, Flux sees the Job changed, the force annotation deletes the old one, and a new one rebuilds the personas. I just push and merge.
+
+Before that, though, I'm closing sign-ups on Open WebUI. Right now anyone on my network could make an account.
