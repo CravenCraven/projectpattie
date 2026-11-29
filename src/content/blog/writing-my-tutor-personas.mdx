@@ -1,0 +1,146 @@
+---
+title: "Writing the rules for my Tutor personas"
+description: "My Tutor tile was just a chatbot that speaks Portuguese. So I sat down and wrote three personas for it: one to talk with, one to check my writing, and one to drill me."
+tags: ["ollama", "open-webui", "llm", "modelfile", "git", "homelab", "brasil"]
+date: 2026-11-28
+category: devops
+homelab: brasil
+readTime: 6
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · November 28, 2026 · 6 min read</div>
+
+<h1 class="pp-title">Writing the rules<br/><em>for my Tutor personas.</em></h1>
+
+<p class="pp-subtitle">My Tutor tile was just a chatbot that speaks Portuguese. So I sat down and wrote three personas for it: one to talk with, one to check my writing, and one to drill me.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">ollama</span>
+  <span class="pp-tag">open-webui</span>
+  <span class="pp-tag">llm</span>
+  <span class="pp-tag">modelfile</span>
+  <span class="pp-tag">git</span>
+  <span class="pp-tag">homelab</span>
+  <span class="pp-tag">brasil</span>
+</div>
+
+In my last post I found out my Tutor didn't have any personas. When I went to Workspace, then Models, in Open WebUI, there was nothing there. Just the plain qwen model. It answers you in Portuguese, but it doesn't teach. It doesn't correct you, it doesn't know it's a tutor, and it doesn't talk like anybody from Rio.
+
+So that was today. Write the personas.
+
+## What a persona actually is
+
+A persona is a Modelfile. It's a small text file that tells Ollama three things:
+
+- `FROM`: which model to start from
+- `PARAMETER`: settings, like how creative the answers are
+- `SYSTEM`: the instructions, who the persona is and how it should act
+
+Ollama takes the file and makes a new model out of it. So instead of picking plain qwen in Open WebUI, I pick `tutor-carioca`, and it already knows how to act. I don't have to paste instructions in every time I open a chat.
+
+And since the files live in my repo, Flux can put them on the cluster for me. If the pod dies, I get them back. If I change a rule, it shows up as a commit.
+
+## I already had a draft. It was wrong.
+
+Back in August I had a runbook with three draft personas in it. I never put them in the repo. When I read the carioca one again, it didn't match what I wanted at all. It said never answer in English, even if I'm stuck. It said don't correct me in the middle of the conversation.
+
+That's the opposite of what I decided in October. When I'm stuck, I want help in English. When I make a mistake, I want it fixed right away. So I started fresh and wrote the rules from my own decisions.
+
+## Carioca: the one I talk to
+
+The first thing I fixed from the old draft was "always reply in informal Rio Portuguese." That's not how people talk. It depends on the setting. You don't talk to your friends the way you talk at a job interview.
+
+I ended up with nine rules. Here are a few of them:
+
+```
+Speak Brazilian Portuguese the way people in Rio really talk. Match the formality to the topic and setting: casual for everyday chat, more polished when the situation calls for it.
+If I write in English because I'm stuck, answer in English and help me with the meaning. Then bring the conversation back to Portuguese.
+When I make a mistake, correct it right away and explain why in one short sentence. Then keep the conversation going.
+```
+
+I also added three that are more about the model than about me. Keep replies to two or three sentences, because my model only writes about four words a second on CPU, and a long answer means a long wait. Never use European Portuguese, because small models drift into it. And ask one question at a time.
+
+A few things I wanted couldn't go in the file. I wanted carioca to start every chat with a question, but in Open WebUI the model can't talk first. It only answers after you send something. So I just type "oi" and it opens with its question. I also wanted it to get harder as I improve, but it only sees the chat I'm in. It won't remember my level from last week. Same with the wrap-up at the end: it can write one, but it can't save it anywhere. Saving that stuff is a later piece of my roadmap, a shared study record every tile writes to.
+
+## Reading the docs table
+
+For the `PARAMETER` lines I went to the [Modelfile reference](https://docs.ollama.com/modelfile) in Ollama's docs. Honestly, the parameter section confused me at first. It's a big table with a bunch of settings and I didn't know what I was supposed to do with it.
+
+The trick is to read it one row at a time. Each row is one parameter, and the last column, Example Usage, is the exact line you write in your file. I only needed two rows:
+
+- `temperature`: how creative or predictable the answers are. It's a float, so it takes a decimal.
+- `num_ctx`: how much of the chat the model can remember at once. It's an int, a whole number. The default is small, so long chats forget the beginning.
+
+My first try at the temperature line was `Parameter 0.8 temperature 0.7`. Wrong order, and two values. It's always the word, then the name, then the value:
+
+```
+PARAMETER temperature 0.8
+PARAMETER num_ctx 4096
+```
+
+## Corretor: the one that checks my writing
+
+Corretor is different. I paste in something I wrote, and it checks it. It gives me my original, the fix, and a short reason in English.
+
+The part I like is that it labels every mistake with a type. I gave it a list of ten: agreement, verb conjugation, prepositions, which preposition a verb takes, spelling, formality, word order, word choice, ser vs estar, and contractions. If I don't give it a list, it'll make up new names every time. With a fixed list, later on I can actually count which mistakes I keep making.
+
+It also shows me a more natural version, the way someone from Rio would say it, even if my grammar was fine. And if I didn't make any mistakes, it just says "Sem erros." No praise, no extra comments.
+
+Corretor needs to be strict, not creative, so the temperature goes way down:
+
+```
+PARAMETER temperature 0.3
+```
+
+Lower temperature means it picks the safest answer every time. That's what you want from something grading you.
+
+## Drill: the one that quizzes me
+
+Drill runs FSI-style substitution drills. It gives me a model sentence and a word to swap in, and I say the new sentence. If I get it wrong, it shows me the right one, tells me why, and lets me try again. It does ten cues, one at a time, and ends with a wrap-up.
+
+Right now it makes up its own sentences, because my FSI lessons aren't in the database yet. That's Phase 2. Once the corpus is done, drill can use real drills from the course.
+
+Temperature for this one is 0.5. Drills need some variety, but they shouldn't go off track.
+
+## Committing as I go
+
+All three files went into a new folder on a new branch in homelab-brasil:
+
+```
+git switch -c feat/tutor-personas
+```
+
+```
+mkdir -p clusters/staging/brasil/tutor
+```
+
+Then I committed. I'm trying to get in the habit of committing every change, not waiting until the very end.
+
+```
+git add clusters/staging/brasil/tutor/
+```
+
+```
+git commit -m "feat(tutor): add carioca, corretor and drill persona Modelfiles"
+```
+
+When I ran `git push`, I got an error:
+
+```
+fatal: The current branch feat/tutor-personas has no upstream branch.
+```
+
+That just means it's a new branch and GitHub doesn't know about it yet. Git tells you the fix right there:
+
+```
+git push --set-upstream origin feat/tutor-personas
+```
+
+`--set-upstream` links my local branch to one with the same name on GitHub. You only do it once per branch. After that, plain `git push` works.
+
+## What's next
+
+The personas are written and on GitHub, but they're not on the cluster yet. Next session I'll write a ConfigMap that holds the three files and a Job that loads them into Ollama, both applied through Flux. Then I'll actually get to talk to carioca.
+
+Signup on Open WebUI is still open, too. That's getting closed in the same block.
