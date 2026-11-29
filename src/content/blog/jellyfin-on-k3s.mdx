@@ -1,0 +1,226 @@
+---
+title: "Jellyfin Was Fine. I Was the One Throwing Errors."
+description: "I put Jellyfin on my k3s cluster on a Sunday. The app worked the whole time. The bugs were a missing quote, a missing line, a push from my other laptop, and an uptime monitor I set up wrong."
+tags: ["kubernetes", "jellyfin", "flux", "cloudflare-tunnel", "uptime-kuma", "homepage", "homelab-kubecraft"]
+date: 2026-11-29
+category: devops
+homelab: kubecraft
+readTime: 9
+draft: false
+---
+
+<div class="pp-meta">2026-11-29 · devops · 9 min read</div>
+
+<h1 class="pp-title">Jellyfin Was Fine.<br/><em>I Was the One Throwing Errors.</em></h1>
+
+<p class="pp-subtitle">I put Jellyfin on my k3s cluster on a Sunday. The app worked the whole time. The bugs were a missing quote, a missing line, a push from my other laptop, and an uptime monitor I set up wrong.</p>
+
+## The hook
+
+Jellyfin has been on my homelab list since September. It kept sliding down the list because every other app had a database, or a secret, or some login thing I had to figure out first.
+
+Jellyfin has none of that. One container, a couple of volumes, done. So I told myself I'd do it the quick way. No deep dive. Paste the files, push, watch it come up.
+
+Spoiler: Jellyfin came up on the first try. Everything around it is where I tripped.
+
+## What I built and why
+
+Jellyfin is a media server. You point it at a folder of movies and shows, and it gives you a Netflix-looking page to watch them on, in the browser or on the phone and TV apps.
+
+```
+phone / TV / browser
+        │
+        ▼
+Cloudflare Tunnel ──► Traefik ──► jellyfin Service ──► Jellyfin pod (Dell node)
+                                                         ├── /config  (PVC, 5Gi)
+                                                         ├── /media   (PVC, 50Gi)
+                                                         └── /cache   (scratch space)
+```
+
+A few choices, and why:
+
+- **No Authentik in front of it.** Everything else I run sits behind Authentik, but the Jellyfin apps on your phone or TV talk straight to the server. They can't do the "bounce to a login page" thing. Same reason I left Vaultwarden out. Jellyfin has its own login.
+- **It runs on the Dell.** If Jellyfin has to convert a video on the fly (that's called transcoding), it eats CPU. The Dell is my `workload: heavy` node.
+- **50Gi for media, for now.** My NAS isn't built yet. When it is, `/media` moves there.
+- **Cache is throwaway.** Thumbnails and half-converted video bits. If the pod restarts and it's gone, Jellyfin just makes it again. So no PVC for that.
+
+## Before you start
+
+This is my setup. Swap in your own values.
+
+- A three-node k3s cluster, with Flux watching a GitOps repo
+- `apps/base/<app>/` for the app itself, `apps/staging/<app>/` for this cluster's settings
+- Cloudflare Tunnel for anything public, Homepage as my dashboard, Uptime Kuma with alerts to ntfy
+- Image: `jellyfin/jellyfin:12.4`
+
+Fun fact I learned while picking the image tag: Jellyfin dropped the "10." from its version numbers. So after 10.11 came 12.0. I spent a minute thinking I had found a typo.
+
+## How I did it
+
+### The files
+
+Five files in `apps/base/jellyfin/`: a namespace, two PVCs, a deployment and a service. The deployment is the only interesting one. These are the lines that matter:
+
+```yaml
+spec:
+  enableServiceLinks: false
+  nodeSelector:
+    workload: heavy
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+  containers:
+    - name: jellyfin
+      image: jellyfin/jellyfin:12.4
+      ports:
+        - name: http
+          containerPort: 8096
+```
+
+`enableServiceLinks: false` is a scar from Paperless. Kubernetes quietly adds environment variables for every Service in the namespace. A Service named `jellyfin` gets you `JELLYFIN_PORT=tcp://...`, and Jellyfin reads variables that start with `JELLYFIN_` as its own settings. Paperless crashed on exactly this. I'm not learning that one twice.
+
+Port 8096 is above 1024, so running as a normal user instead of root is fine. That was my pgAdmin lesson: non-root apps can't use port 80.
+
+In `apps/staging/jellyfin/`, the ingress I copied from Vaultwarden with one `sed` command, since that's my other app that skips Authentik:
+
+```bash
+sed 's/vaultwarden/jellyfin/g; s/vault\.<domain>/jellyfin.<domain>/g' \
+  apps/staging/vaultwarden/ingress.yaml > apps/staging/jellyfin/ingress.yaml
+```
+
+That reads Vaultwarden's ingress, swaps the names, and writes it out as a new file. The original isn't touched.
+
+### Admin first, internet second
+
+This is the one thing I'd tell anyone setting up Jellyfin. The first time you open it, it runs a setup wizard, and **whoever opens it first becomes admin**. If it's already on the internet, that could be a random bot that got there before you.
+
+So I never gave it a public URL until I was done:
+
+```bash
+kubectl port-forward -n jellyfin svc/jellyfin 8096:80
+```
+
+That connects port 8096 on my laptop to Jellyfin inside the cluster, just for me. I opened `localhost:8096`, made the admin account, and added a library.
+
+Two things in the wizard confused me:
+
+- **Server name was already filled in** with something random. It grabs the pod's name. You can change it or not. I didn't.
+- **"Allow remote connections"** sounded like something I should turn off. Leave it on. Traffic coming through the Cloudflare tunnel counts as remote, so turning it off would lock me out of my own site.
+
+Then the usual go-public routine: tunnel entry, DNS route, push, restart the tunnel. Login page loaded. Tile on Homepage. Done.
+
+Almost.
+
+## What broke and how I fixed it
+
+### "Is a directory"
+
+```
+$ apps/staging/jellyfin
+bash: apps/staging/jellyfin: Is a directory
+```
+
+I typed a folder path by itself and hit enter. Bash thinks the first word is always a command, so it tried to *run* my folder. The upside: that error proved the `mkdir` worked. What I wanted was `nvim` in front of a file path.
+
+Right after that, I opened Neovim on the folder instead of a file, and LazyVim showed me a file finder with exactly one thing in it: an empty folder called `jellyfin`. Very helpful. `:e apps/base/jellyfin/namespace.yaml` makes the file.
+
+### The command that just sat there
+
+I ran my build check and nothing happened. No output, no error. Just a `>` on the next line, waiting.
+
+I had typed `grep -E "^kind` with no closing quote. Bash saw an open quote and figured I was still typing. Ctrl+C, add the quote, and it printed all six resources.
+
+### The ingress with no home
+
+Before I pushed, I looked at the ingress I had copied and noticed it had no `namespace:` line. Vaultwarden's version works because its kustomization sets the namespace for every file. My new one didn't. Without it, the ingress could end up in the wrong namespace, looking for a Service that isn't there.
+
+One line in the staging kustomization fixed it:
+
+```yaml
+namespace: jellyfin
+```
+
+### Flux had never heard of Jellyfin
+
+```bash
+grep jellyfin apps/staging/kustomization.yaml
+```
+
+Printed nothing. That file is Flux's list of apps to deploy. I made all the files, but never added the app to the list. Flux would have ignored the whole folder. Added `- jellyfin`, ran the grep again, and there it was.
+
+### Push rejected
+
+```
+! [rejected]        main -> main (fetch first)
+```
+
+This one has been following me around lately. I work on this repo from more than one machine, and the other one had pushed since this one last pulled. Git won't let you push over work you don't have.
+
+```bash
+git pull --rebase
+git push
+```
+
+The pull grabs what's on GitHub, and `--rebase` sets my commit on top of it so the history stays a straight line. I didn't need to redo the commit. New habit: `git pull` before I touch anything, on whatever machine I'm on.
+
+### A wall of red
+
+This is the one where my heart dropped. I added Jellyfin to Uptime Kuma, saved, and the screen went red. I said out loud, "this is really bad."
+
+It was not really bad. It was one monitor. Every other app was sitting there green. The red was a giant graph for the monitor I had just made, because I had it open.
+
+The error said `200 - OK, but keyword is not in [Healthy]`. Jellyfin answered fine. I had made it a Keyword monitor, which also makes Uptime Kuma look for a word on the page, and that check failed. None of my other monitors use keywords. I switched it to plain HTTP(s) like the rest and it went green.
+
+Then it sat at 12.5% uptime, because the old red checks were still in the average. **Clear Data → Heartbeats** resets that. Events is just the up/down history list. Heartbeats is what the percentage comes from.
+
+### The 503 that wasn't
+
+While I was in there, I noticed Authentik sitting at 99.93% and wanted to know why. I grepped its logs for `503` and got hits. Panic number two.
+
+Look closer:
+
+```
+"request_id": "a43c5f3d503..."   ← 503 hiding in an ID
+"timestamp": "...12:59:21.503"  ← and in a timestamp
+"status": 302                   ← the actual status
+```
+
+`grep` doesn't know what a status code is. It found the characters `503` inside a random ID and a timestamp. The real status on both lines was 302, which is just Authentik sending someone to the login page. The 99.93% was a blip, most likely from when I restarted the tunnel that morning.
+
+## How I checked it worked
+
+```bash
+kubectl kustomize apps/staging/jellyfin | grep -E "^kind"
+kubectl get pods -n jellyfin
+```
+
+- Build check shows Namespace, Service, two PVCs, Deployment and Ingress
+- The pod is `1/1 Running` on the Dell
+- `https://jellyfin.<domain>` loads the login page
+- The Homepage tile shows up with a green dot
+- Uptime Kuma is green and climbing
+
+## What I learned
+
+- **Set up the admin before the app is public.** If a setup wizard gives admin to whoever shows up first, make sure that's you.
+- **Read the whole dashboard before you panic.** One red monitor is not an outage. Check which ones are red.
+- **Keep monitors boring.** A 200 is enough. All my other monitors are set up that way, and they were right.
+- **`grep` matches characters, not meaning.** Searching for a number in logs finds that number everywhere. Look at the field you actually care about.
+- **Pull first.** If you work from more than one machine, `git pull` is the first command of the day.
+- **The quick way still has steps.** Pasting files is fast. Forgetting one line in a list is also fast.
+
+## What I'd do next
+
+- Move `/media` to the NAS once it's built
+- Try hardware transcoding on the Dell's Intel graphics
+- Add the Homepage Jellyfin widget, which needs an API key in a SOPS secret
+- Set retries to 2 on the monitor, since my nodes are on WiFi
+- Make my own non-admin user, and actually put a movie on it
+
+## Links
+
+- Full runbook with every command: [docs/runbooks/jellyfin.md](https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/jellyfin.md)
+- Repo: [homelab-kubecraft](https://github.com/CravenCraven/homelab-kubecraft)
+- Jellyfin container docs: https://jellyfin.org/docs/general/installation/container
+- Uptime Kuma: https://github.com/louislam/uptime-kuma

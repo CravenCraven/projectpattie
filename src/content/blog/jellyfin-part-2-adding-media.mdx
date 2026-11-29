@@ -1,0 +1,158 @@
+---
+title: "Jellyfin Part 2: I Built a Media Server and Forgot the Media"
+description: "Jellyfin was running, public, and on my dashboard. It also had nothing in it. Here's how I got my first video in, and the four small things that stopped me on the way."
+tags: ["kubernetes", "jellyfin", "kubectl", "homelab-kubecraft"]
+date: 2026-11-29
+category: devops
+homelab: kubecraft
+readTime: 6
+draft: false
+---
+
+<div class="pp-meta">2026-11-29 · devops · 6 min read</div>
+
+<h1 class="pp-title">Jellyfin Part 2:<br/><em>I Built a Media Server and Forgot the Media</em></h1>
+
+<p class="pp-subtitle">Jellyfin was running, public, and on my dashboard. It also had nothing in it. Here's how I got my first video in, and the four small things that stopped me on the way.</p>
+
+## The hook
+
+In [Part 1](/blog/jellyfin-on-k3s) I got Jellyfin running on my cluster. Login page loads, tile on Homepage, green in Uptime Kuma. I was proud of myself.
+
+Then I opened it and it said there was nothing here. Which, fair. There wasn't.
+
+A media server with no media is just a very nice login page. So this one is about actually putting something in it.
+
+## Where the files go
+
+My Jellyfin pod has a storage volume mounted at `/media`. It's 50Gi and it lives on my Dell node. Anything I put in `/media/movies` is what Jellyfin sees.
+
+```
+my Mac (Downloads)  ──kubectl cp──►  jellyfin pod  ──►  /media/movies
+                                                        (the 50Gi volume)
+```
+
+The file only passes through my Mac. Once it's copied, it lives on the cluster, and I can delete it from Downloads.
+
+I don't have a NAS yet, so for now this is the way: copy the file straight into the pod.
+
+## Start with a fake movie
+
+I didn't want my first try to be a 4GB movie over WiFi. So I used a 30 second test video. Color bars and a beep, 11MB. If something breaks, it breaks fast.
+
+I named it like a movie on purpose:
+
+```
+Test Video (2026).mp4
+```
+
+Jellyfin matches movies by title and year, so `Title (Year)` is the format it wants. A real movie named that way gets a real poster. My test video got nothing, because it's not a real movie, and that's fine.
+
+## How I did it
+
+### Get the pod name
+
+```bash
+kubectl get pods -n jellyfin
+```
+
+```
+NAME                        READY   STATUS    RESTARTS   AGE
+jellyfin-69d79f787c-qjqbc   1/1     Running   0          3h44m
+```
+
+That long name is what every other command needs. It changes when the pod restarts, so I grab it fresh every time.
+
+### Make the folder
+
+```bash
+kubectl exec -n jellyfin jellyfin-69d79f787c-qjqbc -- mkdir -p /media/movies
+```
+
+`kubectl exec` runs a command inside the pod. Everything after the `--` is the command. `mkdir -p` makes the folder, and the `-p` means it won't complain if it's already there.
+
+### Copy it in
+
+```bash
+cd ~/Downloads
+kubectl cp "Test Video (2026).mp4" jellyfin/jellyfin-69d79f787c-qjqbc:/media/movies/
+```
+
+I read that one as: copy this file, to namespace `jellyfin`, pod `jellyfin-...`, folder `/media/movies/`. The quotes are there because the file name has spaces.
+
+There's no progress bar. When the prompt comes back, it's done.
+
+### Check it landed
+
+```bash
+kubectl exec -n jellyfin jellyfin-69d79f787c-qjqbc -- ls -lh /media/movies
+```
+
+```
+-rw-r--r--. 1 1000 1000 11M Nov 29 11:26 Test Video (2026).mp4
+```
+
+11M, same as on my Mac. If it said 0, the copy didn't finish.
+
+### Tell Jellyfin about it
+
+Dashboard → Libraries → Add Media Library → content type Movies → add the folder `/media/movies` → OK. Then Scan All Libraries.
+
+### Watch it
+
+Home → Movies → Test Video → Play. Color bars. Beep. I have never been so happy to watch nothing.
+
+## What broke and how I fixed it
+
+### The angle brackets
+
+```
+$ kubectl exec -n jellyfin <jellyfin-69d79f787c-qjqbc> -- mkdir -p /media/movies
+bash: jellyfin-69d79f787c-qjqbc: No such file or directory
+```
+
+The instructions said `<pod>`, so I put the pod name inside the `< >`. Those brackets just mean "your value goes here". You're supposed to delete them.
+
+Bash doesn't know that. To bash, `<` means "read from a file". So it went looking for a file called `jellyfin-69d79f787c-qjqbc`, didn't find one, and told me so. Took the brackets out and it worked.
+
+I'm writing this one down because I will absolutely do it again.
+
+### The file that didn't exist
+
+`kubectl cp` told me my test video didn't exist. It was right. It was sitting in the chat where it was made, and I had never downloaded it. You can't copy a file you don't have.
+
+Now I run `ls` in the folder first and make sure the file is actually there.
+
+### "Nothing is here"
+
+The file was in the pod, but Jellyfin still said nothing was here. I assumed the setup wizard had made a Movies library for me. It hadn't. There was just a button that said Add a Library.
+
+Jellyfin doesn't watch random folders. You have to tell it which folder is your movies. Once I added the library and scanned, it showed up.
+
+### The play button that wasn't there
+
+This one had me going in circles. I could see the Movies card, with a frame from my test video on it, and clicking it just gave me a settings menu: Edit images, Manage library, Rename, Scan, Remove. No Play anywhere.
+
+I was on the Dashboard. That card is the admin view of the library, for managing it. Not for watching. The house icon in the top left took me to the normal home page, and the movie was right there with a Play button.
+
+## What I learned
+
+- **`<pod>` means "put the name here", not "keep the brackets".** Bash reads `<` as a file.
+- **`ls` before you copy.** Make sure the file is where you think it is.
+- **Jellyfin only looks where you tell it.** A file in the folder isn't a movie until it's in a library and scanned.
+- **Dashboard is for managing, Home is for watching.**
+- **Start with something small.** An 11MB test file made every mistake cost me seconds, not a 20 minute re-copy.
+
+## What I'd do next
+
+- Add a real movie, named `Title (Year)`, and see if it pulls the poster
+- Try a TV show, which wants `Show Name (Year)/Season 01/Show Name S01E01.mkv`
+- Save the pod name to a variable so I'm not copying it around (it's in the runbook)
+- Build the NAS, so I stop copying files into a pod one at a time
+
+## Links
+
+- Part 1: [Jellyfin Was Fine. I Was the One Throwing Errors.](/blog/jellyfin-on-k3s)
+- Runbook with every command: [docs/runbooks/jellyfin-adding-media.md](https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/jellyfin-adding-media.md)
+- Jellyfin movie naming: https://jellyfin.org/docs/general/server/media/movies
+- Jellyfin TV naming: https://jellyfin.org/docs/general/server/media/shows
