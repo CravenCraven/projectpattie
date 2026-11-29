@@ -1,0 +1,222 @@
+---
+title: "Getting my Tutor personas ready for the cluster"
+description: "My three Tutor personas were just text files in my repo. Ollama had no idea they existed. So tonight I built the two pieces that get them there: a ConfigMap and a Job."
+tags: ["kubernetes", "kustomize", "configmap", "job", "ollama", "yaml", "homelab", "brasil"]
+date: 2026-11-28
+category: devops
+homelab: brasil
+readTime: 7
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · November 28, 2026 · 7 min read</div>
+
+<h1 class="pp-title">Getting my Tutor personas<br/><em>ready for the cluster.</em></h1>
+
+<p class="pp-subtitle">My three Tutor personas were just text files in my repo. Ollama had no idea they existed. So tonight I built the two pieces that get them there: a ConfigMap and a Job.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">kubernetes</span>
+  <span class="pp-tag">kustomize</span>
+  <span class="pp-tag">configmap</span>
+  <span class="pp-tag">job</span>
+  <span class="pp-tag">ollama</span>
+  <span class="pp-tag">yaml</span>
+  <span class="pp-tag">homelab</span>
+  <span class="pp-tag">brasil</span>
+</div>
+
+In my last post I wrote three personas for my Tutor: carioca to talk with, corretor to check my writing, and drill to quiz me. Each one is an Ollama Modelfile, and all three are sitting on a branch in my repo.
+
+But that's all they are right now. Text files. Ollama on my cluster doesn't know they exist until something runs `ollama create` for each one. Only then do they show up as models in Open WebUI.
+
+I could just exec into the Ollama pod and run it by hand. It would work. But then it lives nowhere. If the cluster gets rebuilt, I'd have to remember to do it again. So the plan was three pieces:
+
+1. A **ConfigMap** that puts the three files inside Kubernetes
+2. A **Job** that runs `ollama create` for each one, then stops
+3. **Flux** to apply both from Git
+
+Tonight was pieces 1 and 2.
+
+## Piece 1: the ConfigMap
+
+The pod can't read my repo. A ConfigMap is how you hand files to a pod. Kubernetes stores the file contents, and the pod mounts them like normal files.
+
+I didn't want to copy and paste three Modelfiles into a big YAML file, though. Kustomize has something for this called `configMapGenerator`. You point it at the files and it builds the ConfigMap for you.
+
+I started from my existing `clusters/staging/brasil/kustomization.yaml` and copied the top two lines, `apiVersion` and `kind`. Everything else I had to look up. The Kubernetes page [Declarative Management of Kubernetes Objects Using Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) has an example under "To generate a ConfigMap from a file." That gave me the shape: `configMapGenerator`, then `name`, then `files`.
+
+My first try still had the example's name, `example-configmap-1`, and my three file names with no dashes in front. Neovim lit them up in red:
+
+```
+Incorrect type. Expected "array"
+```
+
+`files` needs a list. Without a `- ` in front, the three lines read as one long string, not three items. Adding the dashes fixed it.
+
+I also needed `namespace: brasil`, because that's where Ollama runs. Without it, the ConfigMap would land in `default` and the Job wouldn't find it. Here's where I ended up:
+
+```yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: brasil
+configMapGenerator:
+- name: tutor-modelfiles
+  files:
+  - tutor-carioca.Modelfile
+  - tutor-corretor.Modelfile
+  - tutor-drill.Modelfile
+```
+
+To check it without touching the cluster:
+
+```
+kubectl kustomize clusters/staging/brasil/tutor
+```
+
+That prints what Kustomize would build. I got a ConfigMap in `brasil` with all three Modelfiles inside, and a name I didn't write:
+
+```
+name: tutor-modelfiles-86dc58d24m
+```
+
+Kustomize adds that hash on the end. It's built from the file contents, so if I change a rule in carioca, the hash changes. That turns out to matter a lot for the Job.
+
+## Piece 2: the Job
+
+A Deployment keeps something running forever. A Job runs once and stops. I only need `ollama create` to run once, so it's a Job.
+
+First I needed to know where Ollama actually is:
+
+```
+kubectl -n brasil get svc
+```
+
+The Service is called `ollama` on port `11434`. Since the Job runs in the same namespace, the address is just `http://ollama:11434`.
+
+### What didn't work
+
+I tried to build the Job from my Ollama Deployment, using the shopping list method I always use: copy what I already have, look up the rest. The problem was the rest was spread across four different docs pages. One for Jobs, one for mounting a ConfigMap, one for commands, one for env. I ended up with a file that still said `kind: Deployment`, had `env` in the wrong place, and had the name and value of my env var swapped. It was a mess and I was frustrated.
+
+### What did work
+
+Starting from the full example on the [Jobs](https://kubernetes.io/docs/concepts/workloads/controllers/job/) page instead. It's the one that calculates pi. It already has the right shape, so I just swapped my values in one at a time: the name, the container name, and the image. I kept the same image as my Ollama server, `ollama/ollama:0.12.3`, so the command matches the server's version.
+
+Then three more pieces.
+
+**Where Ollama is.** The `ollama` command doesn't build models by itself. It sends the request to a server. By default it looks on its own pod, and there's no server there. So:
+
+```yaml
+env:
+  - name: OLLAMA_HOST
+    value: "http://ollama:11434"
+```
+
+My Deployment also has `OLLAMA_HOST`, set to `0.0.0.0`. Same setting, different job. On the server it means where to listen. On the Job it means where to send.
+
+**The files.** Two parts that work as a pair. `volumes` says make a volume from the ConfigMap. `volumeMounts` says put it at `/modelfiles` in the container. The two `name: modelfiles` lines have to match, that's how they're linked. And I write the plain name `tutor-modelfiles` here, no hash. Kustomize swaps in the real one for me.
+
+**The command.** The Ollama image starts the server when it boots. I don't want a server, I want three commands. So `command` replaces the default with a shell, and `args` holds what the shell runs:
+
+```yaml
+command: ["/bin/sh", "-c"]
+args:
+  - |
+    ollama create tutor-carioca -f /modelfiles/tutor-carioca.Modelfile &&
+    ollama create tutor-corretor -f /modelfiles/tutor-corretor.Modelfile &&
+    ollama create tutor-drill -f /modelfiles/tutor-drill.Modelfile
+```
+
+The `&&` means only run the next one if the last one worked. If one fails, the Job shows as failed and I notice.
+
+I left the bracket off `["/bin/sh"` the first time, and every color in Neovim went off from that line down. One missing character.
+
+Here's the full Job:
+
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tutor-create-personas
+spec:
+  template:
+    spec:
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.12.3
+          env:
+            - name: OLLAMA_HOST
+              value: "http://ollama:11434"
+          volumeMounts:
+            - name: modelfiles
+              mountPath: /modelfiles
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              ollama create tutor-carioca -f /modelfiles/tutor-carioca.Modelfile &&
+              ollama create tutor-corretor -f /modelfiles/tutor-corretor.Modelfile &&
+              ollama create tutor-drill -f /modelfiles/tutor-drill.Modelfile
+      restartPolicy: Never
+      volumes:
+        - name: modelfiles
+          configMap:
+            name: tutor-modelfiles
+  backoffLimit: 4
+```
+
+`restartPolicy: Never` means when it finishes, don't start it again. `backoffLimit: 4` means if it fails, try up to four times, then give up.
+
+## The YAML rule I needed drilled in
+
+Honestly, the hardest part tonight wasn't Kubernetes. It was lining things up. Every time I added a piece, it landed in the wrong column. So here's the rule, written down so I stop forgetting it:
+
+1. A line ending in `:` with nothing after it opens a section. Everything inside it moves 2 spaces right.
+2. Things in the same section start in the same column.
+3. A `- ` starts a list item. The rest of that item lines up with the first word after the dash, not the dash.
+
+To figure out which section something belongs to, ask the cluster:
+
+```
+kubectl explain job.spec.template.spec
+```
+
+That lists `containers`, `restartPolicy` and `volumes` together. Same parent, so same column.
+
+```
+kubectl explain job.spec.template.spec.containers
+```
+
+That lists `image`, `env`, `volumeMounts` and `command`. So those four line up with each other, one level in. No more guessing.
+
+## Wiring them together
+
+Kustomize only builds what's listed in the kustomization file, so I added the Job:
+
+```yaml
+resources:
+  - job.yaml
+```
+
+Ran `kubectl kustomize` again. Now the output has two things, the ConfigMap and the Job, and in the Job's volume:
+
+```
+name: tutor-modelfiles-86dc58d24m
+```
+
+Kustomize swapped in the hashed name on its own. That's the link between the two pieces.
+
+Committed after each piece:
+
+```
+git commit -m "feat(tutor): add configMapGenerator for persona Modelfiles"
+```
+
+```
+git commit -m "feat(tutor): add Job to create personas in Ollama"
+```
+
+## What's next
+
+There's a catch before Flux can take this. Kubernetes won't let you change a Job once it exists. So when I edit a Modelfile later, the hash changes, the Job's volume changes, and the apply fails. I need to solve that first.
+
+Then piece 3: add the `tutor` folder to my Brasil kustomization, merge the branch, and let Flux put it on the cluster. And then, finally, I get to type "oi" to carioca.
