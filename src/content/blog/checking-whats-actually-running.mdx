@@ -1,0 +1,173 @@
+---
+title: "Checking what's actually running in my Brasil homelab"
+description: "No new features this time. I just wanted to see what was going on with my Brasil homelab, and whether I had any loopholes or anything I needed to fix right away."
+tags: ["kubernetes", "flux", "sops", "ollama", "open-webui", "traefik", "homelab", "brasil"]
+date: 2026-11-27
+category: devops
+homelab: brasil
+readTime: 6
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · November 27, 2026 · 6 min read</div>
+
+<h1 class="pp-title">Checking what's actually running<br/><em>in my Brasil homelab.</em></h1>
+
+<p class="pp-subtitle">No new features this time. I just wanted to see what was going on with my Brasil homelab, and whether I had any loopholes or anything I needed to fix right away.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">kubernetes</span>
+  <span class="pp-tag">flux</span>
+  <span class="pp-tag">sops</span>
+  <span class="pp-tag">ollama</span>
+  <span class="pp-tag">open-webui</span>
+  <span class="pp-tag">traefik</span>
+  <span class="pp-tag">homelab</span>
+  <span class="pp-tag">brasil</span>
+</div>
+
+Honestly, I didn't have a big reason for this one. I just wanted to see what was going on with my Brasil homelab. I've been so busy adding new stuff that I never went back to check on what was already running. I wanted to know if I had any loopholes, or anything I needed to fix right away.
+
+I already had a list for this on my roadmap, Phase 0. I made it back in October and then pretty much forgot about it. So Friday night I finally sat down and went through it. I couldn't even remember my own Open WebUI password at first, so yeah, it was a night.
+
+## Checking on the Tutor
+
+First up was Ollama. That's what runs the AI model behind my Tutor tile. Last time I checked, it was doing about 4.6 tokens a second, and I wanted to see if that changed.
+
+I got into the pod with this:
+
+```
+kubectl -n brasil exec -it deploy/ollama -- sh
+```
+
+Then I ran the model with `--verbose` so it shows the stats when it's done:
+
+```
+ollama run qwen2.5:7b-instruct-q4_K_M --verbose
+```
+
+I asked it to say hello in Portuguese, and it came back with "Olá Brasil!" The number I care about is `eval rate`, which is how fast it writes. I got 4.43. Pretty much the same as before. It's slow, like four words a second, but it's all running on CPU, so I'm not mad at it.
+
+## Why won't this page load?
+
+Next I wanted to get into Open WebUI, the chat page for the Tutor. I looked up the address:
+
+```
+kubectl -n brasil get ingress
+```
+
+It was `webui.brasil.local`. I put that in my browser and got "This site can't be reached."
+
+Turns out `.local` names aren't in any real DNS, so my computer had no clue where to send me. You have to tell each computer yourself, and the easiest way is the hosts file:
+
+```
+sudo nvim /etc/hosts
+```
+
+I added this line at the bottom:
+
+```
+192.168.1.50 webui.brasil.local musica.brasil.local ollama.brasil.local
+```
+
+Reloaded, and there was the login page. So the Traefik hostnames work fine, my computers just need that line. I still have to add it on my other machines.
+
+## Anybody could sign up
+
+Open WebUI has a setting called `ENABLE_SIGNUP`. When it's on, anyone who can get to the page can make an account. I checked mine:
+
+```
+kubectl -n brasil get deploy -o yaml | grep -A1 ENABLE_SIGNUP
+```
+
+Nothing came back. I thought, cool. But no. If it's not set, Open WebUI goes with the default, and the default is on. So anybody on my Wi-Fi could've made an account on my Tutor.
+
+After I finally got logged in (my password manager had it saved under an old entry), I went to Workspace, then Models, to see if I had any Tutor personas. I didn't have any. Right now it's basically a chatbot that speaks Portuguese. Turning off signup is first on my fix list. Personas come later.
+
+## The token that was already fine
+
+Back in October, Flux's GitHub token died on my Brasil cluster and nothing was getting applied. I fixed that. My list said the KubeCraft one was broken too, so I went in thinking I'd be swapping another token.
+
+I checked the sources first:
+
+```
+flux get sources git -A
+```
+
+Both said `True`. Then I made sure Flux was actually applying stuff, not just pulling it:
+
+```
+flux get kustomizations -A
+```
+
+All `True`. Last thing, I checked that Flux had my newest commit:
+
+```
+cd ~/Developer/homelab-kubecraft && git pull && git log -1 --oneline
+```
+
+Same commit, `c4f0877`. So it was already fixed, and I don't even remember doing it. Glad I checked before I started changing things, though. I would've been fixing something that wasn't broken.
+
+## The key I never backed up
+
+Okay, this one got me.
+
+I wanted to know which secrets I made by hand, because those are the ones I'd lose if the cluster died. When I listed them all it was a lot, because Helm keeps a secret for every release. This hides those:
+
+```
+kubectl get secrets -A | grep -v helm.release
+```
+
+A bunch of what was left wasn't even mine. CloudNativePG makes its own database logins and certs, k3s makes the node passwords, and the Prometheus stack makes its own stuff. If the cluster died, those would just come back.
+
+For the ones I did make, I checked if they were in Git. I use SOPS with age, so my secrets sit in my repos encrypted. This finds every encrypted file:
+
+```
+grep -rl "^sops:" ~/Developer/homelab-kubecraft ~/Developer/homelab-brasil
+```
+
+Almost all of them were there. Just one, my Google Sheets key, only lives on the cluster. That's going into Git next.
+
+Then I got to `sops-age`. That's the key that unlocks all those encrypted files. Lose it and none of my secrets can be read, and a new key won't open the old ones. And I never backed it up. It was only on the cluster. Yikes.
+
+So I pulled it out:
+
+```
+kubectl -n flux-system get secret sops-age -o jsonpath='{.data.age\.agekey}' | base64 -d
+```
+
+Put it in my password manager as a secure note and cleared my terminal. It took a minute. Should've done it 52 days ago when I made it.
+
+## What's open on my network
+
+Last was the LAN audit. Basically, what can someone on my home network get to without going through Traefik?
+
+First, any Service open on a node's port:
+
+```
+kubectl get svc -A | grep -E 'NodePort|LoadBalancer'
+```
+
+Just Traefik on 80 and 443. That's my front door, so that's fine. None of my apps have their own NodePort. Everything goes through Traefik.
+
+Then any pod grabbing a port right on a node:
+
+```
+kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"  "}{.metadata.name}{"  "}{.spec.containers[*].ports[*].hostPort}{"\n"}{end}' | awk 'NF>=3'
+```
+
+Two things showed up. The `svclb-traefik` pods on 80 and 443, which is just how k3s gets Traefik onto every node. And node-exporter on 9100, which grabs CPU, memory and disk stats for Prometheus. Anyone on my Wi-Fi could look at those without logging in. There are no passwords or anything in there, so for a homelab I'm leaving it. At least now I know it's there.
+
+## What's next
+
+By the end of the night, Phase 0 was 13 out of 14. The last one is checking what my portal serves, and I haven't built the portal yet, so that one can wait. I also dropped "write down the daily loop" because it just wasn't useful right now.
+
+Things I need to fix:
+
+- Turn off signup on Open WebUI
+- Get my Google Sheets key into Git as a SOPS file
+- Add the hosts line on my other computers
+
+After that, I'm back to building. Next is the segments table for my corpus database, so drills, pronunciation and video clips have somewhere to go. That'll be the next post.
+
+No new features tonight, but I actually know what's running now. And my age key is finally backed up.
