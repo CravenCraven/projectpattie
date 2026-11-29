@@ -1,6 +1,6 @@
 {
   "source": "Brasil Roadmap Tracker (Google Sheet), Modules tab",
-  "updated": "2026-11-07",
+  "updated": "2026-11-28",
   "phases": [
     {
       "key": "Phase 0",
@@ -10,12 +10,12 @@
         {
           "id": "P0-01",
           "name": "Cluster: three nodes Ready",
-          "status": "Not started"
+          "status": "Done"
         },
         {
           "id": "P0-02",
           "name": "Flux: every kustomization reconciled, no drift",
-          "status": "Not started"
+          "status": "Done"
         },
         {
           "id": "P0-03",
@@ -25,17 +25,17 @@
         {
           "id": "P0-04",
           "name": "Ollama: pod on dell-node, model resident, tok/s measured",
-          "status": "Not started"
+          "status": "Done"
         },
         {
           "id": "P0-05",
           "name": "Open WebUI: reachable, ENABLE_SIGNUP state, personas present",
-          "status": "Not started"
+          "status": "Done"
         },
         {
           "id": "P0-06",
           "name": "Traefik: ingress objects exist, hostname per tile resolves",
-          "status": "Partly"
+          "status": "Done"
         },
         {
           "id": "P0-07",
@@ -45,7 +45,7 @@
         {
           "id": "P0-08",
           "name": "Secrets: what is sealed, what is imperative",
-          "status": "Not started"
+          "status": "Done"
         },
         {
           "id": "P0-09",
@@ -60,7 +60,7 @@
         {
           "id": "P0-11",
           "name": "Portal: what is served, ConfigMap, hash-triggered rollout",
-          "status": "Not started"
+          "status": "Done"
         },
         {
           "id": "P0-12",
@@ -85,12 +85,12 @@
         {
           "id": "P0-16",
           "name": "Write down the daily loop",
-          "status": "Not started"
+          "status": "Dropped"
         },
         {
           "id": "P0-17",
           "name": "Audit what is reachable on the LAN: every Service type, NodePort, hostPort",
-          "status": "Not started"
+          "status": "Done"
         },
         {
           "id": "P0-18",
@@ -100,7 +100,7 @@
         {
           "id": "P0-19",
           "name": "Fix the KubeCraft Flux source token",
-          "status": "Not started"
+          "status": "Done"
         }
       ]
     },
@@ -202,7 +202,7 @@
         {
           "id": "P1-19",
           "name": "Back up the SOPS age key off-cluster, two places",
-          "status": "Not started"
+          "status": "Partly"
         },
         {
           "id": "P1-20",
@@ -217,6 +217,11 @@
         {
           "id": "P1-22",
           "name": "Música: finish the library copy and pick a source for more music",
+          "status": "Not started"
+        },
+        {
+          "id": "P1-23",
+          "name": "applications-sheets-key into Git as a SOPS file",
           "status": "Not started"
         }
       ]
@@ -376,6 +381,11 @@
         {
           "id": "P3-11",
           "name": "Analytics: hours studied, vocabulary learned, books completed, listening hours, writing streak, conversation time, grammar progress",
+          "status": "Not started"
+        },
+        {
+          "id": "P3-12",
+          "name": "Lesson practice box on the portal, lessons from corpus-db",
           "status": "Not started"
         }
       ]
@@ -815,7 +825,7 @@
         {
           "id": "P10-06",
           "name": "Three personas via ConfigMap and Job",
-          "status": "In progress"
+          "status": "Done"
         },
         {
           "id": "P10-07",
