@@ -15,7 +15,7 @@ const posts = all
   .filter(p => p.data.homelab === 'kubecraft' || meta.buildLogSlugs.includes(p.slug))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 const postUrl = (slug?: string) => (slug && bySlug.has(slug) ? `/blog/${slug}` : null);
-const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 // Roadmap counts.
 const items = roadmap.flatMap(g => g.items);

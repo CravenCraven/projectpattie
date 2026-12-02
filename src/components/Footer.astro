@@ -1,28 +1,37 @@
 ---
+import Frog from './Frog.astro';
 const year = new Date().getFullYear();
 ---
 
 <style>
+.sidewalk{background:#8a8378;border-top:6px solid var(--bg);height:62px;position:relative;overflow:hidden}
+.trek{position:absolute;left:20px;bottom:6px;animation:trek 12s steps(24) infinite}
+@keyframes trek{from{transform:translateX(0)}to{transform:translateX(calc(100vw - 100px))}}
 footer {
-  border-top: 1px solid var(--bd);
-  padding: 32px 24px;
+  padding: 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  font-size: 12px;
-  color: var(--dimmer);
+  font-size: 13px;
+  color: var(--dim);
+  max-width: 1120px;
+  margin: 0 auto;
 }
 .footer-links { display: flex; gap: 20px; }
-.footer-links a { color: var(--dimmer); transition: color 0.2s; }
-.footer-links a:hover { color: var(--a1); text-decoration: none; }
+.footer-links a { color: var(--a1); transition: color 0.2s; }
+.footer-links a:hover { color: var(--head); text-decoration: none; }
+@media (prefers-reduced-motion: reduce){ .trek{animation:none} }
 </style>
 
-<footer>
-  <span>© {year} projectpattie.com</span>
-  <div class="footer-links">
-    <a href="/feed.xml">[ rss feed ]</a>
-    <a href="https://github.com/CravenCraven" target="_blank" rel="noopener">[ github ]</a>
-  </div>
-</footer>
+<div class="sidewalk" aria-hidden="true"><div class="trek"><Frog size={54} /></div></div>
+<div style="border-top:6px solid var(--grass)">
+  <footer>
+    <span>© {year} projectpattie.com</span>
+    <div class="footer-links">
+      <a href="/feed.xml">[ rss feed ]</a>
+      <a href="https://github.com/CravenCraven" target="_blank" rel="noopener">[ github ]</a>
+    </div>
+  </footer>
+</div>

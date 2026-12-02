@@ -1,7 +1,8 @@
 ---
-// Shared page-header band: breadcrumb, title, optional subtitle.
-// Title markup comes through the default slot so callers can accent a word
-// with <em>. Used by /about and /kubecraft.
+// Shared page-header band: grass, a dark sign with breadcrumb + title + subtitle,
+// and the hopping frog. Title markup comes through the default slot so callers
+// can accent a word with <em>. Used by /about, /contact and /kubecraft.
+import Frog from './Frog.astro';
 interface Props {
   path: string;
   sub?: string;
@@ -9,28 +10,32 @@ interface Props {
 const { path, sub } = Astro.props;
 ---
 
-<div class="ph">
-  <div class="hbg"></div>
+<div class="ph fx-grass">
   <div class="ph-in">
-    <div class="ph-pl"><span class="u">root@pattie</span> ~ <span class="p">{path}</span></div>
-    <h1 class="ph-t"><slot /></h1>
-    {sub && <p class="ph-s">{sub}</p>}
+    <div class="ph-sign">
+      <div class="ph-pl"><span class="u">root@pattie</span> ~ <span class="p">{path}</span></div>
+      {sub && <p class="ph-s">{sub}</p>}
+      <h1 class="ph-t"><slot /></h1>
+    </div>
+    <Frog size={120} hop class="ph-frog" />
   </div>
 </div>
 
 <style>
-  .ph{background:var(--page);border-bottom:1px solid var(--bd);position:relative;overflow:hidden}
-  .hbg{position:absolute;inset:0;background-image:linear-gradient(color-mix(in srgb,var(--a1) 4%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--a1) 4%,transparent) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
-  .ph-in{max-width:820px;margin:0 auto;padding:46px 24px 34px;position:relative}
-  .ph-pl{color:var(--dim);font-size:12px;margin-bottom:11px}
-  .ph-pl .u{color:var(--a1)}
-  .ph-pl .p{color:var(--a2)}
-  .ph-t{font-size:clamp(26px,4.5vw,34px);font-weight:700;letter-spacing:-.02em;margin-bottom:6px;color:var(--head);line-height:1.25}
+  .ph{border-bottom:6px solid var(--bg)}
+  .ph-in{max-width:1000px;margin:0 auto;padding:48px 24px 44px;display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end}
+  .ph-sign{flex:1 1 520px;background:var(--bg);border:4px solid var(--cream);padding:26px 30px}
+  .ph-pl{color:var(--dim);font-size:13px;margin-bottom:8px}
+  .ph-pl .u{color:var(--a2)}
+  .ph-pl .p{color:var(--a1)}
+  .ph-s{font-size:13px;color:var(--dim);margin:0 0 10px}
+  .ph-t{font-family:var(--fd);font-weight:400;font-size:clamp(28px,4.6vw,50px);line-height:1.15;color:var(--a1);margin:0}
   /* slotted markup carries the caller's scope, so reach it globally */
-  .ph-t :global(em){color:var(--a3);font-style:normal}
-  .ph-s{font-size:12.5px;color:var(--dim);margin-bottom:0}
+  .ph-t :global(em){color:var(--a2);font-style:normal}
+  .ph-in :global(.ph-frog){flex:0 0 auto}
 
   @media(max-width:900px){
-    .ph-in{padding-left:18px;padding-right:18px}
+    .ph-in{padding:36px 18px 32px}
+    .ph-in :global(.ph-frog){display:none}
   }
 </style>

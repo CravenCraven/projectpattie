@@ -1,7 +1,11 @@
 ---
-// Two-tier nav from the approved homepage design.
-// Tier 1: logo + site links + search affordance. Tier 2: sections.
-// Below 900px both collapse into the burger drawer.
+// Frog crossing nav.
+// Tier 1: logo + about me + contact + search. Tier 2: sections as lily pads on the river.
+// Search is titles only: the post list is baked into the page at build time,
+// and a small script filters it as you type. Opens with the button, ⌘K or Ctrl+K.
+// Below 900px tier 2 and the links collapse into the burger drawer.
+import { getCollection } from 'astro:content';
+
 const path = Astro.url.pathname;
 
 const sections = [
@@ -27,6 +31,16 @@ const isOn = (href: string) => {
 
 const writing = sections.filter(s => !s.lab);
 const homelabs = sections.filter(s => s.lab);
+
+// Titles-only search index, newest first.
+const searchIndex = (await getCollection('blog', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .map(p => ({
+    t: p.data.title,
+    c: p.data.category,
+    d: p.data.date.toISOString().slice(0, 10),
+    u: `/blog/${p.slug}/`,
+  }));
 ---
 
 <div class="tb">
@@ -36,20 +50,28 @@ const homelabs = sections.filter(s => s.lab);
     <div class="util">
       {utility.map(u => <a href={u.href} class={isOn(u.href) ? 'on' : ''}>{u.label}</a>)}
     </div>
-    <div class="cmdk"><span>⌕</span><span>search</span><span class="kb">⌘K</span></div>
+    <button class="cmdk" id="ppSearchOpen" type="button" aria-haspopup="dialog" aria-controls="ppSearch">
+      <span>⌕</span><span>search</span><span class="kb">⌘K</span>
+    </button>
     <button class="burger" id="ppBurger" aria-label="menu" aria-expanded="false" aria-controls="ppDrawer">☰</button>
   </div>
 
-  <div class="tb2"><div class="tb2-in">
-    {sections.map(s => (
-      <a href={s.href} class={`sec${s.lab ? ' lab' : ''}${isOn(s.href) ? ' on' : ''}`}>
-        {s.lab && <span class="dt"></span>}{s.label}
-      </a>
-    ))}
-  </div></div>
+  <nav class="tb2 fx-water" aria-label="Sections">
+    <div class="tb2-in">
+      {sections.map((s, i) => (
+        <a
+          href={s.href}
+          class={`pad fx-pad${s.lab ? ' lab' : ''}${isOn(s.href) ? ' on' : ''}`}
+          style={`animation-delay:${(i * 0.4).toFixed(1)}s`}
+        >
+          {s.label}
+        </a>
+      ))}
+    </div>
+  </nav>
 
   <div class="dw" id="ppDrawer">
-    <div class="dw-srch"><span>⌕</span><span>search the log…</span></div>
+    <button class="dw-srch" type="button" data-open-search><span>⌕</span><span>search the log…</span></button>
     <div class="dw-h">writing</div>
     {writing.map(s => (
       <a href={s.href} class={`dwi${isOn(s.href) ? ' on' : ''}`}><span class="ar">{s.icon}</span>{s.label}</a>
@@ -66,6 +88,20 @@ const homelabs = sections.filter(s => s.lab);
   </div>
 </div>
 
+<div class="sr" id="ppSearch" role="dialog" aria-modal="true" aria-label="Search posts" hidden>
+  <div class="sr-box">
+    <div class="sr-row">
+      <label for="ppSearchInput" class="sr-ic">⌕</label>
+      <input id="ppSearchInput" type="search" placeholder="search the log…" autocomplete="off" spellcheck="false" />
+      <button type="button" class="sr-x" id="ppSearchClose" aria-label="Close search">esc</button>
+    </div>
+    <div class="sr-lab" id="ppSearchLabel" aria-live="polite"></div>
+    <div class="sr-list" id="ppSearchList"></div>
+  </div>
+</div>
+
+<script type="application/json" id="ppSearchData" set:html={JSON.stringify(searchIndex)}></script>
+
 <script>
   const burger = document.getElementById('ppBurger');
   const drawer = document.getElementById('ppDrawer');
@@ -75,46 +111,113 @@ const homelabs = sections.filter(s => s.lab);
       burger.setAttribute('aria-expanded', String(open));
     });
   }
+
+  // ── titles-only search ──
+  type Item = { t: string; c: string; d: string; u: string };
+  const dataEl = document.getElementById('ppSearchData');
+  const posts: Item[] = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
+  const panel = document.getElementById('ppSearch') as HTMLElement | null;
+  const input = document.getElementById('ppSearchInput') as HTMLInputElement | null;
+  const list = document.getElementById('ppSearchList');
+  const label = document.getElementById('ppSearchLabel');
+  const MAX = 8;
+
+  const esc = (s: string) =>
+    s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] as string));
+
+  function render() {
+    if (!input || !list || !label) return;
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const hits = words.length
+      ? posts.filter(p => { const hay = (p.t + ' ' + p.c).toLowerCase(); return words.every(w => hay.includes(w)); })
+      : posts;
+    label.textContent = !words.length
+      ? `latest posts · type to search all ${posts.length}`
+      : hits.length
+        ? `${hits.length} match${hits.length === 1 ? '' : 'es'}${hits.length > MAX ? ` · showing ${MAX}` : ''}`
+        : 'no posts match that';
+    list.innerHTML = hits.slice(0, MAX).map(p =>
+      `<a class="sr-hit" href="${p.u}"><span>${esc(p.t)}</span><span class="sr-meta">${esc(p.c)} · ${p.d}</span></a>`
+    ).join('');
+  }
+
+  let lastFocus: Element | null = null;
+  function open() {
+    if (!panel || !input) return;
+    lastFocus = document.activeElement;
+    panel.hidden = false;
+    render();
+    input.focus();
+  }
+  function close() {
+    if (!panel || !input) return;
+    panel.hidden = true;
+    input.value = '';
+    if (lastFocus instanceof HTMLElement) lastFocus.focus();
+  }
+
+  document.getElementById('ppSearchOpen')?.addEventListener('click', open);
+  document.querySelectorAll('[data-open-search]').forEach(b => b.addEventListener('click', open));
+  document.getElementById('ppSearchClose')?.addEventListener('click', close);
+  input?.addEventListener('input', render);
+  panel?.addEventListener('click', e => { if (e.target === panel) close(); });
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); panel?.hidden ? open() : close(); }
+    else if (e.key === 'Escape' && panel && !panel.hidden) close();
+  });
 </script>
 
 <style>
   /* tier 1 */
-  .tb{background:var(--page);border-bottom:1px solid var(--bd);position:relative;z-index:200}
-  .tb1{max-width:1080px;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:4px;min-height:56px}
-  .logo{font-size:15px;font-weight:700;color:var(--a1);white-space:nowrap;flex-shrink:0;text-decoration:none}
-  .logo .sc{color:var(--a3)}
+  .tb{background:var(--bg);position:relative;z-index:200}
+  .tb1{max-width:1120px;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:6px;min-height:64px}
+  .logo{font-family:var(--fd);font-size:17px;color:var(--a1);white-space:nowrap;flex-shrink:0;text-decoration:none}
+  .logo .sc{color:var(--a2)}
   .sp{flex:1}
   .util{display:flex;gap:2px;align-items:center}
-  .util a{font-size:12.5px;color:var(--dim);padding:8px 12px;border-radius:4px;white-space:nowrap;text-decoration:none}
-  .util a:hover{color:var(--head);background:var(--card);text-decoration:none}
-  .util a.on{color:var(--a1);background:var(--card)}
-  .cmdk{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--bd2);border-radius:5px;padding:7px 11px;color:var(--dimmer);font-size:12px;cursor:pointer;margin-left:8px;flex-shrink:0}
-  .cmdk:hover{border-color:var(--a1);color:var(--dim)}
-  .cmdk .kb{font-size:10px;border:1px solid var(--bd2);border-radius:3px;padding:1px 5px}
-  .burger{display:none;background:none;border:1px solid var(--bd2);border-radius:4px;color:var(--dim);font-size:16px;padding:7px 11px;cursor:pointer;font-family:inherit}
+  .util a{font-size:14px;color:var(--tx);padding:10px 12px;border-radius:6px;white-space:nowrap;text-decoration:none}
+  .util a:hover{color:var(--bg);background:var(--a2);text-decoration:none}
+  .util a.on{color:var(--bg);background:var(--a1)}
+  .cmdk{display:flex;align-items:center;gap:8px;background:var(--bg);border:2px solid var(--cream);border-radius:6px;padding:8px 12px;min-height:44px;color:var(--tx);font-family:var(--f);font-size:13px;cursor:pointer;margin-left:8px;flex-shrink:0}
+  .cmdk:hover{border-color:var(--a1);color:var(--a1)}
+  .cmdk .kb{font-size:11px;border:1px solid var(--dim);border-radius:3px;padding:0 5px}
+  .burger{display:none;background:none;border:2px solid var(--bd2);border-radius:6px;color:var(--tx);font-size:16px;padding:8px 12px;min-height:44px;cursor:pointer;font-family:inherit}
 
-  /* tier 2 */
-  .tb2{border-top:1px solid var(--bd);background:var(--bg2)}
-  .tb2-in{max-width:1080px;margin:0 auto;padding:0 24px;display:flex;gap:2px;overflow-x:auto;white-space:nowrap}
-  .tb2-in::-webkit-scrollbar{display:none}
-  .sec{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--dim);padding:11px 13px;border-bottom:2px solid transparent;transition:.15s;flex-shrink:0;text-decoration:none}
-  .sec:hover{color:var(--head);text-decoration:none}
-  .sec.on{color:var(--a1);border-bottom-color:var(--a1)}
-  .sec.lab .dt{width:5px;height:5px;border-radius:50%;background:var(--a2)}
+  /* tier 2: lily pads on the river */
+  .tb2{border-top:6px solid var(--bg);border-bottom:6px solid var(--bg)}
+  .tb2-in{max-width:1120px;margin:0 auto;padding:14px 24px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+  .pad{display:flex;align-items:center;justify-content:center;text-align:center;background:var(--frog);color:var(--bg);border-radius:50% 50% 50% 8px;padding:12px 8px;font-weight:700;font-size:14px;line-height:1.2;min-height:44px;text-decoration:none}
+  .pad.lab{background:var(--a1)}
+  .pad:hover{background:var(--cream);text-decoration:none}
+  .pad.on{background:var(--cream);box-shadow:0 0 0 4px var(--a1)}
 
   /* drawer */
   .dw{display:none;border-top:1px solid var(--bd);background:var(--page);padding:8px 0 14px}
   .dw.open{display:block}
-  .dw-srch{display:flex;align-items:center;gap:10px;margin:8px 18px 14px;background:var(--bg2);border:1px solid var(--bd2);border-radius:6px;padding:12px 14px;color:var(--dimmer);font-size:13px}
-  .dw-h{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--dimmer);padding:12px 18px 6px}
+  .dw-srch{display:flex;width:calc(100% - 36px);align-items:center;gap:10px;margin:8px 18px 14px;background:var(--bg2);border:2px solid var(--bd2);border-radius:6px;padding:12px 14px;color:var(--dim);font-family:var(--f);font-size:14px;cursor:pointer;text-align:left}
+  .dw-h{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dimmer);padding:12px 18px 6px}
   .dw-h::before{content:'// ';color:var(--bd2)}
-  .dwi{display:flex;align-items:center;gap:12px;padding:12px 18px;font-size:14.5px;color:var(--tx);text-decoration:none}
+  .dwi{display:flex;align-items:center;gap:12px;padding:12px 18px;font-size:15px;color:var(--tx);text-decoration:none}
   .dwi:active{background:var(--card)}
   .dwi .ar{color:var(--dimmer);font-size:12px;width:12px;flex-shrink:0}
   .dwi.on{color:var(--a1)}
   .dwi.on .ar{color:var(--a1)}
   .dw-ft{display:flex;gap:8px;padding:14px 18px 4px;margin-top:8px;border-top:1px solid var(--bd)}
-  .dw-ft a{flex:1;text-align:center;font-size:11px;color:var(--dim);border:1px solid var(--bd2);border-radius:4px;padding:9px 0;text-decoration:none}
+  .dw-ft a{flex:1;text-align:center;font-size:12px;color:var(--dim);border:2px solid var(--bd2);border-radius:6px;padding:9px 0;text-decoration:none}
+
+  /* search panel */
+  .sr{position:fixed;inset:0;z-index:500;background:rgba(15,14,13,.7);padding:72px 18px 18px;overflow-y:auto}
+  .sr[hidden]{display:none}
+  .sr-box{max-width:760px;margin:0 auto;background:var(--bg);border:4px solid var(--a1);box-shadow:10px 10px 0 var(--bg2);padding:18px 20px}
+  .sr-row{display:flex;gap:10px;align-items:center}
+  .sr-ic{color:var(--a2);font-weight:700;font-size:20px}
+  .sr-row input{flex:1;min-width:0;min-height:44px;background:var(--card);color:var(--head);border:2px solid var(--bd);border-radius:6px;padding:0 12px;font-family:var(--f);font-size:16px}
+  .sr-row input:focus{outline:none;border-color:var(--a2)}
+  .sr-x{min-height:44px;background:none;color:var(--a1);border:2px solid var(--bd);border-radius:6px;padding:0 12px;font-family:var(--f);cursor:pointer}
+  .sr-lab{font-size:13px;color:var(--dim);margin:14px 0 6px}
+  .sr-list :global(.sr-hit){display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px 8px;border-bottom:2px dashed var(--bd);color:var(--tx);text-decoration:none}
+  .sr-list :global(.sr-hit:hover),.sr-list :global(.sr-hit:focus){background:var(--card);color:var(--head);text-decoration:none}
+  .sr-list :global(.sr-meta){font-size:13px;color:var(--a2)}
 
   @media(max-width:900px){
     .util,.cmdk,.tb2{display:none}

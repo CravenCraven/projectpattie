@@ -1,0 +1,33 @@
+---
+// The site's pixel frog. Original sprite, 9×8 pixels, drawn with rects.
+// size = width in px; the height follows the sprite's 9:8 shape.
+interface Props {
+  size?: number;
+  class?: string;
+  hop?: boolean;
+}
+const { size = 54, class: cls = '', hop = false } = Astro.props;
+const h = Math.round((size * 8) / 9);
+---
+<svg
+  class={`frog ${hop ? 'fx-hop' : ''} ${cls}`}
+  width={size}
+  height={h}
+  viewBox="0 0 9 8"
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+>
+  <rect x="1" y="0" width="2" height="2" fill="var(--frog)" />
+  <rect x="6" y="0" width="2" height="2" fill="var(--frog)" />
+  <rect x="2" y="1" width="1" height="1" fill="var(--bg)" />
+  <rect x="6" y="1" width="1" height="1" fill="var(--bg)" />
+  <rect x="0" y="2" width="9" height="3" fill="var(--frog)" />
+  <rect x="1" y="3" width="1" height="1" fill="var(--a3)" />
+  <rect x="7" y="3" width="1" height="1" fill="var(--a3)" />
+  <rect x="3" y="4" width="3" height="1" fill="var(--frogdk)" />
+  <rect x="2" y="5" width="5" height="2" fill="var(--cream)" />
+  <rect x="0" y="5" width="2" height="2" fill="var(--frog)" />
+  <rect x="7" y="5" width="2" height="2" fill="var(--frog)" />
+  <rect x="0" y="7" width="3" height="1" fill="var(--frogdk)" />
+  <rect x="6" y="7" width="3" height="1" fill="var(--frogdk)" />
+</svg>

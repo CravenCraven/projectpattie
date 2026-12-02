@@ -1,36 +1,50 @@
 /* projectpattie — colour and type tokens
    Single source of truth. Every page reads from these.
-   Change a value here and it changes site-wide. */
+   Change a value here and it changes site-wide.
+   Theme: frog crossing (asphalt, grass, river, lily pads). */
 
 :root{
   /* surfaces, darkest to lightest */
-  --bg:     #0c0b09;   /* page background */
-  --bg2:    #080706;   /* recessed: terminal bodies, nav second tier */
-  --page:   #100e0b;   /* raised: hero, page headers */
-  --card:   #14120e;   /* cards, panels */
+  --bg:     #1c1a1a;   /* page background: night asphalt */
+  --bg2:    #141312;   /* recessed: terminal bodies, code blocks, nav second tier */
+  --page:   #24211d;   /* raised: page headers, callouts */
+  --card:   #2a2622;   /* cards, panels: road surface */
 
   /* borders */
-  --bd:     #262833;   /* default hairline */
-  --bd2:    #34405a;   /* emphasis, inputs */
+  --bd:     #3d3832;   /* default hairline */
+  --bd2:    #5a5248;   /* emphasis, inputs */
 
   /* text, brightest to dimmest */
-  --head:   #f5ead2;   /* headings */
-  --tx:     #d4c8b1;   /* body */
-  --dim:    #a08d6c;   /* supporting */
-  --dimmer: #6b6a70;   /* metadata, prompts */
+  --head:   #fff4dc;   /* headings */
+  --tx:     #ece4c2;   /* body */
+  --dim:    #c9bf9a;   /* supporting */
+  --dimmer: #a39a7e;   /* metadata, prompts */
 
   /* accents */
-  --a1:     #ffb000;   /* primary: links, active nav, $ prompt */
-  --a2:     #5cb8ff;   /* secondary: section labels, scanline */
-  --a3:     #4d8dff;   /* highlight: headline spans */
-  --a4:     #c9a227;   /* attribution, callout rules */
+  --a1:     #f4d35e;   /* primary: links, active nav, $ prompt (lane-line yellow) */
+  --a2:     #7bc043;   /* secondary: section labels, lily pads (frog green) */
+  --a3:     #f28c8c;   /* highlight: headline spans (frog cheeks) */
+  --a4:     #f4a300;   /* attribution, callout rules (truck orange) */
 
-  /* terminal window dots — macOS chrome, fixed by convention */
-  --dot1:   #ff5f57;
-  --dot2:   #febc2e;
-  --dot3:   #28c840;
+  /* scene colours */
+  --grass:  #5b8c3a;
+  --grass2: #548233;
+  --river:  #2f6f6a;
+  --river2: #2a645f;
+  --night:  #0f2e2b;   /* night river behind the homelabs */
+  --truck:  #c1121f;
+  --frog:   #7bc043;
+  --frogdk: #2f5a2a;
+  --cream:  #f6efc9;
 
-  --f: 'JetBrains Mono', ui-monospace, monospace;
+  /* terminal window dots, recoloured to the frog palette */
+  --dot1:   #c1121f;
+  --dot2:   #f4d35e;
+  --dot3:   #7bc043;
+
+  --f: 'Space Mono', 'JetBrains Mono', ui-monospace, monospace;
+  --fd: 'Rubik Mono One', 'Space Mono', sans-serif;   /* display headings */
+  --fc: 'JetBrains Mono', ui-monospace, monospace;    /* code */
 }
 
 html{ background: var(--bg); }
@@ -49,12 +63,12 @@ h1,h2,h3{ color: var(--head); font-weight: 700; line-height: 1.25; }
   *{ animation: none !important; transition: none !important; }
 }
 
-/* kubecraft portfolio: roadmap track colours, muted to sit under --a1/--a2 */
+/* kubecraft portfolio: roadmap track colours */
 :root{
-  --t1: #ffb000;   /* amber  */
-  --t2: #5cb8ff;   /* blue   */
-  --t3: #ff7a59;   /* coral  */
-  --t4: #4fd1a0;   /* mint   */
-  --t5: #c48bff;   /* lilac  */
-  --t6: #ff9ecb;   /* pink   */
+  --t1: #f4d35e;   /* lane yellow */
+  --t2: #7bc043;   /* frog green  */
+  --t3: #f28c8c;   /* cheek pink  */
+  --t4: #f4a300;   /* truck orange */
+  --t5: #9fd3cc;   /* ripple teal */
+  --t6: #f6efc9;   /* cream */
 }

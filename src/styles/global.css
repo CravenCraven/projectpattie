@@ -1,5 +1,5 @@
 @import './tokens.css';
-@import url('https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&family=Source+Code+Pro:wght@400;600;700&display=swap');
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -9,10 +9,11 @@
 
 /* Colour lives in tokens.css. Only non-colour values belong here. */
 :root {
-  --font: 'JetBrains Mono', 'Source Code Pro', monospace;
+  --font: var(--f);
 }
 
-html { font-size: 15px; scroll-behavior: smooth; }
+html { font-size: 15px; scroll-behavior: smooth; overflow-x: clip; }
+body { overflow-x: clip; }
 
 body {
   background: var(--bg);
@@ -40,7 +41,7 @@ code {
   padding: 1px 6px;
   font-size: 13px;
   color: var(--a2);
-  font-family: var(--font);
+  font-family: var(--fc);
 }
 
 pre {
@@ -68,8 +69,11 @@ pre code {
   font-size: 22px;
   margin: 56px 0 20px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--bd);
-  scroll-margin-top: 30px;
+  border-bottom: 4px dashed var(--a1);
+  color: var(--a1);
+  font-family: var(--fd);
+  font-weight: 400;
+  scroll-margin-top: 80px;
 }
 .prose h3 { font-size: 18px; margin: 36px 0 14px; }
 .prose ul, .prose ol { padding-left: 1.5rem; margin-bottom: 1.2rem; }
@@ -90,11 +94,35 @@ pre code {
 ::-webkit-scrollbar-thumb { background: var(--bd); border-radius: 3px; }
 
 /* prevent global styles from overriding post pages */
-.pp-title { font-size: clamp(28px, 5vw, 42px) !important; font-weight: 700 !important; color: var(--head) !important; }
-.pp-title em { color: var(--a3) !important; font-style: normal !important; }
-.pp-subtitle { color: var(--dim) !important; }
-.pp-h2 { font-size: 22px !important; color: var(--head) !important; border-bottom: 1px solid var(--bd) !important; }
+.pp-title { font-family: var(--fd) !important; font-size: clamp(28px, 4.4vw, 46px) !important; font-weight: 400 !important; color: var(--a1) !important; }
+.pp-title em { color: var(--a2) !important; font-style: normal !important; }
+.pp-subtitle { color: var(--tx) !important; }
+.pp-h2 { font-size: 24px !important; color: var(--a1) !important; border-bottom: 4px dashed var(--a1) !important; }
 .c-pink { color: var(--a3) !important; font-weight: 600 !important; }
 .c-cyan { color: var(--a2) !important; font-weight: 600 !important; }
 .c-green { color: var(--a1) !important; font-weight: 600 !important; }
 .c-orange { color: var(--a4) !important; font-weight: 600 !important; }
+
+/* ── frog crossing scene pieces, shared by every page ── */
+.fx-grass{background:repeating-conic-gradient(var(--grass) 0 25%,var(--grass2) 0 50%) 0 0/24px 24px}
+.fx-water{background:repeating-linear-gradient(90deg,var(--river) 0 60px,var(--river2) 60px 66px,var(--river) 66px 110px,#3a7d77 110px 116px);background-size:232px 100%;animation:fx-flow 3s linear infinite}
+.fx-road{background:var(--card)}
+.fx-lanes{height:4px;background:repeating-linear-gradient(90deg,var(--a1) 0 40px,transparent 40px 80px);background-size:80px 4px;animation:fx-dash 1.2s linear infinite}
+.fx-lanes.rev{animation-direction:reverse}
+.fx-hop{animation:fx-hop .9s cubic-bezier(.3,0,.4,1) infinite;transform-origin:bottom center}
+.fx-pad{animation:fx-pad 2.4s ease-in-out infinite}
+.fx-blink{animation:fx-blink 1s steps(2,start) infinite}
+.fx-traffic{position:relative;height:40px;overflow:hidden;background:var(--card)}
+.fx-car{position:absolute;top:6px;height:26px;border:3px solid var(--bg2);box-sizing:border-box}
+.fx-car.r{border-radius:8px 14px 6px 6px;animation:fx-zoomR 4s linear infinite}
+.fx-car.l{border-radius:14px 8px 6px 6px;animation:fx-zoomL 3.2s linear infinite}
+@keyframes fx-flow{to{background-position:232px 0}}
+@keyframes fx-dash{to{background-position:80px 0}}
+@keyframes fx-hop{0%,100%{transform:translateY(0) scale(1.06,.92)}45%{transform:translateY(-22px) scale(.94,1.06)}}
+@keyframes fx-pad{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-2deg)}}
+@keyframes fx-blink{to{visibility:hidden}}
+@keyframes fx-zoomR{from{left:-120px}to{left:100%}}
+@keyframes fx-zoomL{from{left:100%}to{left:-120px}}
+@media (prefers-reduced-motion: reduce){
+  .fx-water,.fx-lanes,.fx-hop,.fx-pad,.fx-blink,.fx-car{animation:none !important}
+}
