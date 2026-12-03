@@ -1,0 +1,375 @@
+---
+title: "Prometheus Was Running. Why Wasn't It Watching Anything?"
+description: "I'm building a public status page for my homelab, and every number on it comes from Prometheus. Prometheus had been running for weeks. It just wasn't looking at any of my apps. Part 1 of 3: getting it to see Traefik, my Postgres databases, Uptime Kuma and Flux."
+tags: ["prometheus", "kube-prometheus-stack", "podmonitor", "servicemonitor", "cloudnative-pg", "traefik", "uptime-kuma", "flux", "homelab"]
+date: 2026-12-02
+category: devops
+homelab: kubecraft
+series: "Homelab Status Dashboard"
+seriesOrder: 1
+readTime: 15
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · December 2, 2026 · 15 min read</div>
+
+<h1 class="pp-title">Prometheus was running.<br/><em>Why wasn't it watching anything?</em></h1>
+
+<p class="pp-subtitle">I'm building a public status page for my homelab, and every number on it comes from Prometheus. Prometheus had been running for weeks. It just wasn't looking at any of my apps. Part 1 of 3: getting it to see Traefik, my Postgres databases, Uptime Kuma and Flux.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">prometheus</span>
+  <span class="pp-tag">kube-prometheus-stack</span>
+  <span class="pp-tag">podmonitor</span>
+  <span class="pp-tag">servicemonitor</span>
+  <span class="pp-tag">cloudnative-pg</span>
+  <span class="pp-tag">traefik</span>
+  <span class="pp-tag">uptime-kuma</span>
+  <span class="pp-tag">flux</span>
+  <span class="pp-tag">homelab</span>
+</div>
+
+I installed kube-prometheus-stack back in October, during the monitoring module of my course. Grafana came up with its graphs, and in my head monitoring was done.
+
+Then I started planning a status page for my homelab. One page that shows what's up, how busy it is, and whether my deployments are healthy. It's an extra project on top of my course, and the idea came from a [public dashboard showcase post](https://www.skool.com/kubecraft/homelab-project-idea-public-dashboard-showcase?p=8e00ee92) in the KubeCraft community. Every number on it was going to come from Prometheus. So I went to look at what Prometheus actually had.
+
+Lots of numbers about Prometheus. Lots about my nodes. Almost nothing about my apps. No Traefik traffic, no databases, no uptime checks, nothing about Flux. It had been running for weeks and watching basically itself.
+
+This is Part 1 of a three-part series on building that status page. This part is just getting the data in.
+
+## Why I'm building a status page
+
+My homelab runs a lot of things now. Traefik, Postgres databases, Uptime Kuma, Grafana, a pile of self-hosted apps, all deployed by Flux from Git. But the only way to see any of it is to be me, with `kubectl` open on my laptop. If I tell someone "my cluster runs 15 apps and they're all healthy," they have to take my word for it.
+
+So I'm building a page that shows it. A public, read-only status page at `status.projectpattie.com`. No login, nothing to click that changes anything, just totals. Anyone can open it and see that the cluster is real, it's running, and how it's doing right now.
+
+It's also the most honest portfolio piece I can think of. A screenshot of a dashboard proves I had it working once. A live page proves it's working today.
+
+### What it'll show
+
+- **Which apps are up**, from Uptime Kuma's checks. Later, 90 days of uptime bars per app.
+- **How busy each app is**, from Traefik: requests, errors and response times.
+- **The databases**, from CloudNativePG, plus a strip for the scheduled jobs that run against them.
+- **Whether every deployment is healthy**, from Flux. If something in Git didn't make it to the cluster, the page says so.
+- **My Brasil homelab**, which runs on the same cluster, in its own section.
+- **A card about the page itself**, because the page is one of the apps running in the cluster too.
+- **A security checklist**, with items like "containers run as non-root." That one stays unchecked until it's actually true for every container. I'd rather the page show an unchecked box than lie.
+- **A link to a public Grafana dashboard**, read-only, where every panel is a PromQL query I wrote myself.
+
+### What it teaches me
+
+This is the part I care about most. A status page sounds small, but to build it right I have to touch every layer of how a real service gets built and shipped:
+
+- **Monitoring.** Getting Prometheus to collect the right data in the first place. That's this post.
+- **Designing the data.** Writing down exactly which numbers the page needs and where each one comes from, before writing any code.
+- **A backend with least privilege.** A small FastAPI app that reads from Prometheus and the Kubernetes API with a read-only ServiceAccount, so even if someone found a bug in it, the page could only ever read.
+- **CI/CD.** GitHub Actions building the container image for both amd64 and arm64, since my cluster has both.
+- **GitOps all the way to the internet.** Flux deploying it, the Cloudflare tunnel putting it online.
+- **Dashboards as code.** The Grafana dashboard saved as JSON in Git and deployed by Flux, built around the USE method for my nodes and the RED method for my apps.
+
+That's why it's a three-part series. Part 1 gets the data in, Part 2 builds the app, Part 3 ships it.
+
+## What this part covers
+
+By the end of this part, Prometheus can see:
+
+- **Traefik**, my ingress. Request rates, errors and response times per app. That's where the "how busy is it" numbers come from.
+- **My CloudNativePG databases**, three Postgres clusters that back my apps.
+- **Uptime Kuma**, which already checks my apps every minute. Its results were locked behind an API key.
+- **Flux**, so the page can say whether every deployment is actually Ready.
+
+All of it lives in Git and Flux deploys it, same as everything else in my cluster.
+
+### What a PodMonitor actually is
+
+Prometheus doesn't go looking for things on its own. You have to tell it where to look. With kube-prometheus-stack, you do that with a **PodMonitor** or a **ServiceMonitor**.
+
+The way I think about it, it's a note you leave for Prometheus: go to this neighborhood (the namespace), find the house with this sign on it (a label), and knock on this door (a port) to read the meter.
+
+- A **PodMonitor** sends Prometheus straight to the pods.
+- A **ServiceMonitor** sends it to a Service, which finds the pods for it.
+
+If an app's metrics port is on a Service, a ServiceMonitor is simpler, because the Service keeps finding the pod even when it gets replaced. Traefik and the databases don't have their metrics port on a Service, so they got PodMonitors. Uptime Kuma serves `/metrics` on its normal web Service, so it got a ServiceMonitor.
+
+## Before you start
+
+- A k3s cluster with Flux and kube-prometheus-stack already installed (mine is chart version 92.0.0)
+- SOPS and age set up for encrypted Secrets in Flux
+- `kubectl` access, and Prometheus reachable with a port-forward
+
+Placeholders below: `<app>`, `<ns>`, `<label>`.
+
+## How I did it
+
+I didn't write a single file from scratch. On purpose. Two habits got me through this whole build, so I'll start there.
+
+### Copy what already works
+
+Every new file started as a copy of one that already works in my repo. My repo has its own quirks: my Flux source is called `flux-system-kubecraft`, not the `flux-system` every tutorial uses. My Secrets need SOPS decryption. My folders follow a base/staging layout. A file from a tutorial doesn't know any of that. A copy of my own file does.
+
+My Traefik PodMonitor ended up being the starting point for five other files. Once one monitor worked, the rest were mostly copies.
+
+The catch is that a copy brings along things that only made sense where it came from. More on that in What broke, because most of my bugs were leftovers, not typos.
+
+### The shopping list
+
+For every copied file, I go line by line and sort each value into one of two piles:
+
+- **Me pile:** things I can find myself, in my own cluster, with `kubectl`.
+- **Docs pile:** things that depend on how the tool works. Each one becomes one specific question, and I go find the exact page that answers it.
+
+The me pile is usually most of the file. For the Uptime Kuma monitor, the biggest one in this build, the docs pile was three questions. That's what keeps the docs from feeling like a wall. I'm working on getting better at reading docs, and going in with one question is a lot easier than reading a whole page.
+
+### Step 1: the setting that makes Prometheus ignore everything
+
+Out of the box, kube-prometheus-stack only reads monitors that carry the label `release: kube-prometheus-stack`. Anything without it gets ignored. No error. No warning. Your monitor just sits there.
+
+I fixed this before writing any monitors, so I wouldn't spend an hour wondering why they weren't showing up. Docs pile question: what's the setting called? Answer: the chart's README, under "prometheus.io/scrape", and the chart's default values on ArtifactHub.
+
+```yaml
+  values:
+    prometheus:
+      prometheusSpec:
+        podMonitorSelectorNilUsesHelmValues: false
+        serviceMonitorSelectorNilUsesHelmValues: false
+```
+
+When these are `true`, an empty filter gets the release label filled in for you. Setting them to `false` means the empty filter really takes everything.
+
+The README writes the setting as a dotted path, `prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues`. Each dot is one level of indentation. My file already had an example I hadn't noticed: `grafana.ingress.enabled` is written as `grafana:`, then `ingress:` under it, then `enabled: true`.
+
+Then I checked what the chart actually built:
+
+```bash
+kubectl -n monitoring get prometheus -o jsonpath='{.items[0].spec.podMonitorSelector}{"\n"}'
+```
+
+That prints the PodMonitor filter Prometheus is really using. Before the fix it would show the release label. After, it printed `{}`. No filter.
+
+### Step 2: a place for the monitors to live
+
+Flux only deploys folders that something in my `clusters/dev/` folder points at. A new `configs/` folder for monitors meant a new Flux Kustomization pointing at it. I copied the existing `monitoring-controllers` one in the same file and changed three things: the name, the path, and one new field.
+
+```yaml
+  name: monitoring-configs
+  ...
+  dependsOn:
+    - name: monitoring-controllers
+  ...
+  path: ./infrastructure/monitoring/configs/staging
+```
+
+`dependsOn` makes it wait. Kubernetes doesn't even know what a PodMonitor is until the chart installs it, so the monitors can't go on before the chart.
+
+There are two kinds of "Kustomization" in this setup and they're easy to mix up. The Flux one is an arrow: "Flux, go to this folder." The Kustomize `kustomization.yaml` inside the folder is a packing list: "here's what's in this box." Every monitor folder got its own packing list, copied from the ones next door.
+
+### Step 3: Traefik
+
+Me pile first. I need the namespace, a label on the pod, and the name of the metrics port.
+
+```bash
+kubectl -n kube-system describe pod -l app.kubernetes.io/name=traefik
+```
+
+That gave me the labels. I picked `app.kubernetes.io/name: traefik`, because it never changes. Labels like `helm.sh/chart` change every upgrade, and the monitor would go blind.
+
+`describe` shows port numbers but not their names, which I found out the hard way. This does:
+
+```bash
+kubectl -n kube-system get pod -l app.kubernetes.io/name=traefik -o jsonpath='{.items[0].spec.containers[0].ports}'
+```
+
+It pulls out just the port list. Port 9100 is named `metrics`.
+
+The Traefik pod also has `prometheus.io/scrape: true` annotations on it. kube-prometheus-stack doesn't read those. That's the whole reason it needs a PodMonitor.
+
+Docs pile: what does a PodMonitor look like, and how does a monitor in my `monitoring` namespace find pods in `kube-system`? The Prometheus Operator's Getting Started guide, "Using PodMonitors", answered the first. The PodMonitor API reference answered the second: `namespaceSelector`.
+
+```yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: traefik
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - kube-system
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  podMetricsEndpoints:
+    - port: metrics
+```
+
+Neighborhood, sign, door.
+
+Before pushing anything, I built it locally:
+
+```bash
+kubectl kustomize infrastructure/monitoring/configs/staging
+```
+
+That follows the same packing lists Flux will and prints the final YAML, without touching the cluster. If a file or path is wrong, it tells you which one. I ran this before every single push in this build.
+
+### Step 4: the databases
+
+```bash
+kubectl get pods -A --show-labels | grep cnpg
+```
+
+Every database pod has `cnpg.io/cluster=<name>`, and the CloudNativePG docs ("Creating a PodMonitor") use that same label and a port called `metrics`. The same page says the old built-in way, `enablePodMonitor`, is deprecated, which is why I wrote these myself.
+
+I copied the Traefik monitor for the first database and changed the name, namespace and label. For the other two, one find and replace each in nvim:
+
+```
+:%s/applications/scorecard/g
+```
+
+Every database uses the same word for its name, namespace and label, so one swap does the whole file.
+
+### Step 5: Uptime Kuma
+
+This was the biggest one, because Uptime Kuma's `/metrics` page is locked. Docs pile question one: how does it want the key? The Uptime Kuma wiki says basic auth, the username is ignored, and the API key goes in as the password.
+
+I made the key in Uptime Kuma (Settings, API Keys) with no expiry. If it expired, the status page would quietly go stale. Then I loaded it into a hidden variable:
+
+```bash
+read -s KUMA_KEY
+```
+
+You press Enter, then paste the key on the empty line. Nothing shows, and it stays out of your shell history.
+
+```bash
+echo ${#KUMA_KEY}
+```
+
+Prints the length of the key, not the key. Mine said 44, so it was in there.
+
+Then a Secret, built with a dry run so it never touches the cluster, and encrypted with SOPS before it goes anywhere near Git:
+
+```bash
+kubectl create secret generic uptime-kuma-metrics --namespace=monitoring --from-literal=username= --from-literal=password="$KUMA_KEY" --dry-run=client -o yaml > secret.yaml
+```
+
+```bash
+sops --age=$AGE_PUBLIC --encrypt --encrypted-regex '^(data|stringData)$' --in-place secret.yaml
+```
+
+The password now starts with `ENC[`. Flux decrypts it inside the cluster.
+
+Me pile for the ServiceMonitor:
+
+```bash
+kubectl get svc -A --show-labels | grep -i kuma
+```
+
+Then I hit a snag. The Uptime Kuma Service only had the two labels Flux adds to everything it deploys. And another Service in the same namespace, an `authentik-server` I'd set up for login, had the exact same two labels. A ServiceMonitor finds Services by label. It had no way to tell them apart.
+
+Flux's labels would have technically worked, since the Authentik one has no pods behind it. But any Service I added to that namespace later would get picked up too. So I gave the Uptime Kuma Service a label of its own, `app.kubernetes.io/name: uptime-kuma`, in its manifest.
+
+Docs pile questions two and three: what's the ports field called in a ServiceMonitor, and how does it point at a Secret? One example answered both, Red Hat's "Sample YAML for Basic authentication" for the same Prometheus Operator ServiceMonitor.
+
+```yaml
+  endpoints:
+    - port: http
+      basicAuth:
+        username:
+          key: username
+          name: uptime-kuma-metrics
+        password:
+          key: password
+          name: uptime-kuma-metrics
+```
+
+`name` is the Secret, `key` is which field inside it. `key: password` is not the password. That confused me for a second.
+
+### Step 6: Flux itself
+
+Flux used to export its own status metrics, but that's deprecated. The way now is to teach kube-state-metrics, which already comes with kube-prometheus-stack, to read Flux's objects and turn their Ready status into a metric called `gotk_resource_info`.
+
+Flux's docs ("Flux custom Prometheus metrics") link to an example config. I almost copied the whole thing. Two lines in it:
+
+```yaml
+  collectors: [ ]
+  extraArgs:
+    - --custom-resource-state-only=true
+```
+
+Together, those tell kube-state-metrics to report Flux objects and nothing else. No more pod metrics, no node metrics, no deployments. Copy the whole example and Flux status shows up while half your dashboards go empty. I left both out.
+
+I also checked which Flux object types my cluster actually has:
+
+```bash
+kubectl get crds | grep fluxcd
+```
+
+No image automation, so I cut those parts of the example too.
+
+## What broke and how I fixed it
+
+**Leftovers from copies.** This was the big one. My Traefik packing list was a copy of the kube-prometheus-stack one, and it still listed `namespace.yaml`, `repository.yaml` and `release.yaml`. None of those exist in my folder. The Uptime Kuma packing lists still said `podmonitor.yaml` and `traefik-monitor`. The ServiceMonitor still said `podMetricsEndpoints`, which is a PodMonitor field. And the docs PodMonitor example came with a whole `kind: Prometheus` under it, which would have made a second Prometheus. Copy, then read every line. Nothing stays just because it was already there.
+
+**Autocomplete wrote part of my file.** I typed `---` to start a second document in `monitoring.yaml`, pressed Enter, and LazyVim's popup turned it into `---provider`. Now I press Esc right after typing, never Enter or Tab while the popup is open.
+
+**The gray screen.** I indented `dependsOn:` one level too deep, so YAML read it as part of `interval:`. Every color below it in nvim went gray. That's nvim telling you the YAML broke. Moved it back with `V`, `j`, `<`.
+
+**One missing space.** `-podmonitor.yaml` instead of `- podmonitor.yaml`. Without the space after the dash, YAML doesn't see a list item.
+
+**Two colons on one line.** I wrote `labels: app.kubernetes.io/name: uptime-kuma` all on one line. The label goes on the next line, two spaces in.
+
+**My API key went into my shell history.** The first time, I put the key on the same line as `read -s`. Bash took the key as a variable name, said `not a valid identifier`, and saved the whole line to history anyway. The one thing I was trying to keep out of history went straight into it. I deleted that key in Uptime Kuma and made a new one.
+
+**The editor lied to me.** At one point nvim showed a file as empty right after I'd added 213 lines to it. `git diff --stat` said `213 insertions(+)` and the file was fine. When the editor is confusing, check the file another way.
+
+## How I checked it worked
+
+The Target health page in Prometheus is the obvious place to look. For my databases, its filter didn't show them at all, even though they were up. What I trust now is a query:
+
+```
+up{namespace=~"applications|scorecard|wallabag"}
+```
+
+`up` is a number Prometheus records for every target it tries. `1` means it reached it, `0` means it tried and failed, and nothing at all means Prometheus doesn't know the target exists. All three databases came back `1`. So did Traefik, and so did Uptime Kuma:
+
+```
+up{namespace="uptime-kuma"}
+```
+
+For Flux:
+
+```
+gotk_resource_info
+```
+
+One row for every Flux Kustomization, HelmRelease and source in my cluster, each with a `ready` label. All `True`. One thing for later: there's a `namespace` label on every row that just says where kube-state-metrics runs. The one that matters is `exported_namespace`, which says where the Flux object lives.
+
+And the check that I didn't break anything with that Flux example:
+
+```
+kube_pod_info
+```
+
+Every pod, on all three nodes. The normal metrics are still there.
+
+## What I learned
+
+- **Monitoring that's installed isn't monitoring that's working.** kube-prometheus-stack was running, the dashboards had graphs, and it was ignoring every monitor I didn't label its way. A setting that fails quietly is worse than one that throws an error. Now I check what Prometheus is actually using, not what I think I told it.
+- **Reuse what already fits, then question every line.** Starting from my own working files kept everything consistent with my repo, and one PodMonitor turned into five. But almost every bug in this build was a leftover from a copy. The skill isn't copying, it's reading the copy.
+- **Go to the docs with a question.** The shopping list kept the docs part small: three questions for the hardest monitor. My cluster answered everything else. And because I read Flux's example with a question in mind, I caught the two lines that would've switched off half my metrics.
+
+## What I'd do next
+
+- Part 2: write down exactly which numbers the status page needs, then build the backend that reads them from Prometheus
+- Every new app I deploy gets its monitor at the same time, not weeks later
+
+## Links
+
+- The idea: [Homelab project idea: public dashboard showcase](https://www.skool.com/kubecraft/homelab-project-idea-public-dashboard-showcase?p=8e00ee92), KubeCraft community
+- Repo: [CravenCraven/homelab-kubecraft](https://github.com/CravenCraven/homelab-kubecraft), `infrastructure/monitoring/`
+- Runbook: `docs/runbooks/status-dashboard-monitoring.md` in the same repo
+- [kube-prometheus-stack README](https://github.com/prometheus-community/helm-charts/blob/main/charts/kube-prometheus-stack/README.md), "prometheus.io/scrape"
+- [Prometheus Operator, Getting Started](https://prometheus-operator.dev/docs/developer/getting-started/), "Using PodMonitors"
+- [CloudNativePG, Monitoring](https://cloudnative-pg.io/docs/1.30/monitoring), "Creating a PodMonitor"
+- [Uptime Kuma API keys and metrics](https://github.com/louislam/uptime-kuma/wiki/Internal-API)
+- [Flux custom Prometheus metrics](https://fluxcd.io/flux/monitoring/custom-metrics/)
