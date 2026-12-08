@@ -1,0 +1,102 @@
+[
+  {
+    "id": "ADR-001",
+    "decision": "Flux GitOps instead of kubectl apply",
+    "flag": "",
+    "text": "The repo is the source of truth and drift gets reverted. Tradeoff: prune deletes a workload when its file is removed.",
+    "link": {
+      "label": "Read the post",
+      "url": "/blog/setting-up-gitops-with-flux"
+    }
+  },
+  {
+    "id": "ADR-002",
+    "decision": "Cloudflare Tunnel instead of opening router ports",
+    "flag": "",
+    "text": "The router accepts no inbound connections. Tradeoff: Universal SSL's one-level limit forces flattened hostnames.",
+    "link": {
+      "label": "Read the post",
+      "url": "/blog/letting-linkding-out-of-the-house"
+    }
+  },
+  {
+    "id": "ADR-003",
+    "decision": "Label nodes by what they can do, not by brand",
+    "flag": "",
+    "text": "Hardware can be swapped without changing manifests. Tradeoff: labels must stay consistent when a node is rebuilt.",
+    "link": {
+      "label": "Read the post",
+      "url": "/blog/not-ready-a-love-story"
+    }
+  },
+  {
+    "id": "ADR-004",
+    "decision": "Recreate strategy for single-replica apps with one volume",
+    "flag": "",
+    "text": "A rolling update deadlocks on a single RWO volume. Tradeoff: a few seconds of downtime per deploy.",
+    "link": {
+      "label": "Read the post",
+      "url": "/blog/adding-persistent-storage-to-linkding"
+    }
+  },
+  {
+    "id": "ADR-005",
+    "decision": "SOPS + age for secrets in Git",
+    "flag": "",
+    "text": "Encrypt secrets before they reach Git. Tradeoff: lose the age key and every secret is unreadable.",
+    "link": {
+      "label": "Read the runbook",
+      "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/managing-secrets-with-sops.md"
+    }
+  },
+  {
+    "id": "ADR-006",
+    "decision": "Authentik lives in infrastructure/, not apps/",
+    "flag": "",
+    "text": "Every app will eventually depend on Authentik, so it should reconcile before apps does. Tradeoff: apps waits on auth-controllers, so if Authentik won't reconcile, no app changes go out.",
+    "link": {
+      "label": "Read the runbook",
+      "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/authentik.md"
+    }
+  },
+  {
+    "id": "ADR-007",
+    "decision": "Postgres instead of SQLite for n8n",
+    "flag": "",
+    "text": "It's what you would run anywhere real, and it forced me to learn how a database fits into Kubernetes. Tradeoff: a second pod, a StatefulSet, a second secret value, and a Service so n8n can find it.",
+    "link": {
+      "label": "Read the runbook",
+      "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/n8n.md"
+    }
+  },
+  {
+    "id": "ADR-008",
+    "decision": "OpenTofu state in the cluster, encrypted",
+    "flag": "",
+    "text": "Any machine with cluster access shares one state, and the lock is a Lease, so two applies can't race. Encrypted client-side because a Secret is only base64. Tradeoff: cluster down means no plan or apply, and lose the passphrase and the state is unreadable.",
+    "link": {
+      "label": "Read the OpenTofu README",
+      "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/opentofu/README.md"
+    }
+  },
+  {
+    "id": "ADR-009",
+    "decision": "Import the live DNS records, don't recreate them",
+    "flag": "",
+    "text": "The 17 records were already live. Adopting them with import blocks meant zero downtime. Tradeoff: the import file is one-time and gets deleted after.",
+    "link": {
+      "label": "Read the runbook",
+      "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/opentofu.md"
+    }
+  },
+  {
+    "id": "ADR-010",
+    "decision": "k3s local-path storage, for now",
+    "flag": "REVISITING",
+    "text": "Fast and free. Tradeoff: volumes are pinned to one node, so that app gets no resilience from three nodes.",
+    "link": {
+      "label": "Read the post",
+      "url": "/blog/letting-linkding-out-of-the-house"
+    }
+  }
+]

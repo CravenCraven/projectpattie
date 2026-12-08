@@ -1,0 +1,317 @@
+[
+  {
+    "title": "Build the nodes",
+    "tags": [
+      "Ubuntu Server",
+      "Fedora",
+      "Fedora Asahi",
+      "k3s",
+      "amd64 + arm64"
+    ],
+    "did": "Three laptops that were in a drawer. None of them broken, just no longer getting updates. Headless Ubuntu Server on the 2018 MacBook Pro runs the control plane. Fedora on the Dell and Fedora Asahi Remix on the M2 Air joined as k3s workers. Each node is labeled light, heavy or compute by what it can do.",
+    "why": "Labels describe what a node can do, not what it is. When a node dies, the workload follows the label to whatever replaces it.",
+    "adrs": [
+      "ADR-003"
+    ],
+    "broke": "Linkding sat Pending for seven hours. A worker laptop had gone to sleep, and its volume was pinned to that node. Sleep is now off on every node.",
+    "file": "apps/base/applications/cluster.yaml",
+    "code": "  # Postgres goes on the Dell, same as the other stateful workloads.\n  affinity:\n    nodeSelector:\n      workload: heavy",
+    "image": {
+      "kind": "DRAWING",
+      "about": "The three laptops",
+      "src": "drawing"
+    },
+    "links": [
+      {
+        "label": "Read the build log",
+        "url": "/blog/joining-the-dell-as-a-k3s-worker-node"
+      },
+      {
+        "label": "NotReady: A Love Story",
+        "url": "/blog/not-ready-a-love-story"
+      },
+      {
+        "label": "Runbook",
+        "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/app-unreachable-node-not-ready.md"
+      }
+    ]
+  },
+  {
+    "title": "Put Git in charge",
+    "tags": [
+      "Flux",
+      "GitHub",
+      "Kustomize"
+    ],
+    "did": "Flux watches this repo and makes the cluster match it. It's bootstrapped from my other repo, homelab-brasil, and picks this one up as a second source. Five Flux Kustomizations apply it: auth, infrastructure, monitoring, monitoring configs, then apps. The rule: nothing gets applied by hand. If it isn't in main, it isn't in the cluster.",
+    "why": "The manifests lived in my shell history and in my head, two places I do not trust.",
+    "adrs": [
+      "ADR-001"
+    ],
+    "broke": "Flux bootstrap refused. My fine-grained GitHub token was missing the Administration permission. A classic token with the full repo scope got it through.",
+    "file": "clusters/dev/apps.yaml",
+    "code": "kind: Kustomization\nmetadata:\n  name: apps\nspec:\n  dependsOn:\n    - name: auth-controllers\n  sourceRef:\n    kind: GitRepository\n    name: flux-system-kubecraft\n  path: ./apps/staging\n  prune: true\n  decryption:\n    provider: sops",
+    "image": {
+      "kind": "TERMINAL RECORDING",
+      "about": "flux get kustomizations, all five Ready",
+      "src": ""
+    },
+    "links": [
+      {
+        "label": "Read the build log",
+        "url": "/blog/setting-up-gitops-with-flux"
+      }
+    ]
+  },
+  {
+    "title": "Keep secrets out of plain sight",
+    "tags": [
+      "SOPS",
+      "age",
+      "Flux decryption"
+    ],
+    "did": "On 5 October I created the tunnel credentials by hand with kubectl create secret, and that broke my own rule. Rebuild from the repo and the tunnel doesn't come back. Now every secret lives in the repo, encrypted, and Flux unlocks it on the way in.",
+    "why": "There are two keys. The public one in .sops.yaml can only lock things, so it's fine in Git. The private one lives in the cluster as sops-age and never goes near Git.",
+    "adrs": [
+      "ADR-005"
+    ],
+    "broke": "Most of what I got wrong here was something I was sure about. Starting with the idea that a Kubernetes Secret is protected. It's just base64.",
+    "file": ".sops.yaml",
+    "code": "creation_rules:\n  - path_regex: .*\\.yaml\n    encrypted_regex: ^(data|stringData)$\n    age: age18w7k4ljg4l63g3f8tyxqp8kpfr376av5ax98374ys9y6zmttxaksajd0q6",
+    "image": {
+      "kind": "SCREENSHOT",
+      "about": "An encrypted secret.yaml on GitHub, values unreadable",
+      "src": ""
+    },
+    "links": [
+      {
+        "label": "Read the build log",
+        "url": "/blog/secrets-are-just-base64-and-other-lies-i-believed"
+      },
+      {
+        "label": "Runbook",
+        "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/managing-secrets-with-sops.md"
+      }
+    ]
+  },
+  {
+    "title": "Package and ship the apps",
+    "tags": [
+      "Kustomize overlays",
+      "HelmRelease",
+      "15 apps"
+    ],
+    "did": "Every app has a base folder with the app as written and a staging folder with the patches for this cluster. Flux only watches staging. Charts like kube-prometheus-stack and Authentik come in through HelmReleases. 15 apps run this way now, starting with my KubeCraft capstone: Audiobookshelf, deployed with nothing but Git, four volumes, not running as root, and public through the tunnel.",
+    "why": "Base holds the app as written. Staging holds the patches for this cluster. Adding an app is one more line in the staging list.",
+    "adrs": [],
+    "broke": "The capstone deploy failed on the first line of a manifest. A stray character from a vim edit had corrupted apiVersion. Now I run head -1 on anything I paste.",
+    "file": "apps/staging/kustomization.yaml (excerpt)",
+    "code": "resources:\n  - linkding\n  - n8n\n  - audiobookshelf\n  - paperless\n  - vaultwarden\n  - uptime-kuma\n  - jellyfin\n  - wallabag\n  # ...and the rest",
+    "image": {
+      "kind": "SCREENSHOT",
+      "about": "Homepage dashboard with every app on it",
+      "src": ""
+    },
+    "links": [
+      {
+        "label": "Read the build log",
+        "url": "/blog/kubecraft-capstone-audiobookshelf"
+      },
+      {
+        "label": "Runbook",
+        "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/capstone-audiobookshelf.md"
+      }
+    ]
+  },
+  {
+    "title": "Give the apps somewhere to keep data",
+    "tags": [
+      "PVC",
+      "local-path",
+      "Recreate"
+    ],
+    "did": "Apps that need to remember things get a PersistentVolumeClaim on k3s's local-path storage. Single-volume apps deploy with strategy Recreate, so the old pod lets go of the disk before the new one starts. Stateful apps and databases are pinned to the Dell with workload: heavy.",
+    "why": "A rolling update deadlocks: the new pod can't mount a volume the old pod still holds.",
+    "adrs": [
+      "ADR-004",
+      "ADR-010"
+    ],
+    "broke": "My PVC never showed up. Switching to Recreate clashed with the default rollingUpdate fields, so Flux's dry-run rejected the whole Kustomization. Now I check flux get kustomizations first.",
+    "file": "apps/base/audiobookshelf/deployment.yaml",
+    "code": "spec:\n  strategy:\n    type: Recreate",
+    "image": {
+      "kind": "TERMINAL RECORDING",
+      "about": "kubectl get pvc -A, every claim Bound",
+      "src": ""
+    },
+    "links": [
+      {
+        "label": "Read the build log",
+        "url": "/blog/adding-persistent-storage-to-linkding"
+      }
+    ]
+  },
+  {
+    "title": "Open the front door safely",
+    "tags": [
+      "Cloudflare Tunnel",
+      "Traefik",
+      "0 open ports"
+    ],
+    "did": "Traffic goes internet, Cloudflare edge, tunnel, Service, pod. cloudflared runs inside the cluster and dials out, so the router never accepts an inbound connection. One tunnel now carries 18 hostnames, and Traefik routes the ones that need a login in front.",
+    "why": "I did not want to open a port and start advertising my front door.",
+    "adrs": [
+      "ADR-002"
+    ],
+    "broke": "A public hostname failed with a TLS handshake error. Cloudflare's Universal SSL covers one subdomain level, and mine was one level too deep. I flattened the name.",
+    "file": "apps/base/cloudflared/configmap.yaml (excerpt)",
+    "code": "ingress:\n- hostname: links.projectpattie.com\n  service: http://linkding.linkding.svc.cluster.local:9090\n- hostname: n8n.projectpattie.com\n  service: http://traefik.kube-system.svc.cluster.local:80\n# ...16 more hostnames\n- service: http_status:404",
+    "image": {
+      "kind": "SCREENSHOT",
+      "about": "The homelab-kubecraft tunnel, Healthy, in the Cloudflare dashboard",
+      "src": ""
+    },
+    "links": [
+      {
+        "label": "Read the build log",
+        "url": "/blog/letting-linkding-out-of-the-house"
+      },
+      {
+        "label": "Runbook",
+        "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/expose-an-app-with-cloudflare-tunnel.md"
+      }
+    ]
+  },
+  {
+    "title": "One login for the whole lab",
+    "tags": [
+      "Authentik",
+      "Traefik ForwardAuth",
+      "Helm"
+    ],
+    "did": "Authentik is the lab's identity provider. Traefik ForwardAuth sends anyone opening a protected app to the Authentik login first. n8n was the first app through. Six apps sit behind it now: n8n, Paperless, pgAdmin, Uptime Kuma, CommaFeed and ZenTao.",
+    "why": "Every app will eventually depend on Authentik, so it lives in infrastructure/ and reconciles before apps does.",
+    "adrs": [
+      "ADR-006"
+    ],
+    "broke": "The login page loaded broken. Cloudflare sends X-Forwarded-Proto: https, Traefik overwrote it with http, and Authentik built its API calls for http. A Traefik headers Middleware fixed it.",
+    "file": "infrastructure/auth/controllers/staging/authentik/middleware.yaml",
+    "code": "kind: Middleware\nmetadata:\n  name: forwarded-proto-https\nspec:\n  headers:\n    customRequestHeaders:\n      X-Forwarded-Proto: https",
+    "image": {
+      "kind": "SCREENSHOT",
+      "about": "A private window opening n8n and landing on the Authentik login",
+      "src": ""
+    },
+    "links": [
+      {
+        "label": "Read the build log",
+        "url": "/blog/n8n-authentik-sso"
+      },
+      {
+        "label": "Runbook",
+        "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/authentik.md"
+      }
+    ]
+  },
+  {
+    "title": "Give the data a real database",
+    "tags": [
+      "Postgres",
+      "CloudNativePG",
+      "StatefulSet"
+    ],
+    "did": "n8n runs fine on SQLite, and I gave it Postgres anyway. Then CloudNativePG: the operator is installed from homelab-brasil, and it runs three Postgres clusters here, for Wallabag, the Interview Scorecard and the applications database. They all live on the Dell. No backups yet. A tested restore is next.",
+    "why": "Postgres is what you would run anywhere real, and it forced me to learn how a database fits into Kubernetes.",
+    "adrs": [
+      "ADR-007"
+    ],
+    "broke": "I nested spec: under template.metadata, so the securityContext sat where Kubernetes would ignore it and the pod would have run as root. The client dry run passed. I only caught it by reading the cat output.",
+    "file": "apps/base/scorecard/database.yaml",
+    "code": "apiVersion: postgresql.cnpg.io/v1\nkind: Cluster\nmetadata:\n  name: scorecard-db\n  namespace: scorecard\nspec:\n  instances: 1\n  imageName: ghcr.io/cloudnative-pg/postgresql:16\n  storage:\n    size: 2Gi\n    storageClass: local-path",
+    "image": {
+      "kind": "SCREENSHOT",
+      "about": "pgAdmin connected to the CNPG clusters",
+      "src": ""
+    },
+    "links": [
+      {
+        "label": "Runbook: n8n",
+        "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/n8n.md"
+      },
+      {
+        "label": "Runbook: Wallabag",
+        "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/wallabag.md"
+      }
+    ]
+  },
+  {
+    "title": "Watch it run, and know when it's down",
+    "tags": [
+      "Prometheus",
+      "Grafana",
+      "Uptime Kuma",
+      "ntfy"
+    ],
+    "did": "kube-prometheus-stack collects the metrics and Grafana shows them, with the admin password pulled from a Secret. Prometheus was only watching itself, so I added monitors for Traefik, the CloudNativePG databases, Uptime Kuma and every Flux Kustomization. Uptime Kuma checks the apps every 60 seconds and sends a push alert through my own ntfy server to my phone.",
+    "why": "The status dashboard is going to show live numbers, and those numbers come from Prometheus.",
+    "adrs": [],
+    "broke": "The ntfy test came back 401. I'd given Uptime Kuma its own login instead of ntfy's. Uptime Kuma logs into ntfy on my behalf, so it needs ntfy's credentials.",
+    "file": "infrastructure/monitoring/configs/base/uptime-kuma-monitor/servicemonitor.yaml",
+    "code": "kind: ServiceMonitor\nmetadata:\n  name: uptime-kuma\n  namespace: monitoring\nspec:\n  namespaceSelector:\n    matchNames:\n      - uptime-kuma\n  endpoints:\n    - port: http\n      basicAuth: ...",
+    "image": {
+      "kind": "SCREENSHOTS",
+      "about": "Grafana dashboard · a down alert on my phone",
+      "src": ""
+    },
+    "links": [
+      {
+        "label": "Read the build log",
+        "url": "/blog/where-does-the-grafana-password-come-from"
+      },
+      {
+        "label": "Runbook: monitoring",
+        "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/status-dashboard-monitoring.md"
+      },
+      {
+        "label": "Runbook: alerts",
+        "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/uptime-kuma-ntfy-alerts.md"
+      }
+    ]
+  },
+  {
+    "title": "Automate the chores",
+    "tags": [
+      "Renovate",
+      "OpenTofu",
+      "Cloudflare DNS"
+    ],
+    "did": "Renovate runs as a CronJob in the cluster. Every hour it checks every image I use and opens a pull request when there's a newer version. I review it, merge it, and Flux deploys it. DNS was the last thing made by hand, so I moved all 17 records into OpenTofu, with the state encrypted and stored in my own cluster.",
+    "why": "Everything in my homelab lived in Git except the DNS records that make my apps public. The only place those were written down was the Cloudflare dashboard.",
+    "adrs": [
+      "ADR-008",
+      "ADR-009"
+    ],
+    "broke": "Renovate's first push stalled because apps.yaml had broken indentation from the Authentik work. The error pointed at line 10. The problem started at line 7. The error line is where YAML noticed, not always where it started.",
+    "file": "opentofu/dns.tf",
+    "code": "resource \"cloudflare_dns_record\" \"tunnel\" {\n  for_each = local.tunnel_hosts\n\n  zone_id = var.zone_id\n  name    = \"${each.key}.projectpattie.com\"\n  type    = \"CNAME\"\n  content = \"${var.tunnel_id}.cfargotunnel.com\"\n  proxied = true\n}",
+    "image": {
+      "kind": "SCREENSHOT",
+      "about": "A Renovate pull request bumping an image tag",
+      "src": ""
+    },
+    "links": [
+      {
+        "label": "Read the build log",
+        "url": "/blog/automated-image-updates-with-renovate"
+      },
+      {
+        "label": "Runbook: Renovate",
+        "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/renovate.md"
+      },
+      {
+        "label": "Runbook: OpenTofu",
+        "url": "https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/opentofu.md"
+      }
+    ]
+  }
+]

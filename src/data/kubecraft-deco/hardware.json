@@ -1,0 +1,35 @@
+[
+  {
+    "role": "CONTROL PLANE",
+    "host": "craventhegreat",
+    "device": "2018 MacBook Pro (T2)",
+    "chip": "Intel · amd64",
+    "os": "Ubuntu Server, headless",
+    "ram": "16 GB",
+    "label": "workload=light",
+    "runs": "k3s control plane · pgAdmin · Uptime Kuma · Vaultwarden · Open WebUI (Brasil)",
+    "drawing": "pro"
+  },
+  {
+    "role": "HEAVY WORKER",
+    "host": "dell-node",
+    "device": "Dell Latitude 7490",
+    "chip": "Intel · amd64",
+    "os": "Fedora",
+    "ram": "32 GB",
+    "label": "workload=heavy",
+    "runs": "The CNPG clusters, Postgres and MySQL · Paperless · Jellyfin · Wallabag · CommaFeed · ZenTao · Ollama + Navidrome (Brasil)",
+    "drawing": "dell"
+  },
+  {
+    "role": "COMPUTE WORKER",
+    "host": "biggie-smalls",
+    "device": "M2 MacBook Air",
+    "chip": "Apple M2 · arm64",
+    "os": "Fedora Asahi Remix",
+    "ram": "16 GB",
+    "label": "workload=compute",
+    "runs": "Nothing pinned here yet. It takes whatever the scheduler sends. Next: mixed-architecture scheduling with node affinity.",
+    "drawing": "air"
+  }
+]

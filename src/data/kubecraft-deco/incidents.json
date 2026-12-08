@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Linkding stuck Pending for seven hours",
+    "impact": "Old pod stuck Terminating, the new one stuck Pending, one node NotReady.",
+    "cause": "A worker laptop went to sleep, and its local-path volume was pinned to that node.",
+    "fix": "Woke the laptop. Kubernetes recovered on its own.",
+    "lesson": "Disable sleep on every node. Read the scheduler's per-node reasons before guessing.",
+    "post": "/blog/letting-linkding-out-of-the-house"
+  },
+  {
+    "title": "The PVC that never showed up",
+    "impact": "No storage was created, even though Flux had the commit.",
+    "cause": "Switching to Recreate clashed with default rollingUpdate fields, so Flux's dry-run rejected the whole kustomization.",
+    "fix": "Deleted the Deployment and let Flux rebuild it cleanly.",
+    "lesson": "Check flux get kustomizations first. Set Recreate in the first commit.",
+    "post": "/blog/adding-persistent-storage-to-linkding"
+  },
+  {
+    "title": "TLS handshake failure on a public hostname",
+    "impact": "A browser SSL cipher and version mismatch error.",
+    "cause": "Cloudflare Universal SSL covers one subdomain level, and the hostname was one level too deep.",
+    "fix": "Flattened the hostname.",
+    "lesson": "A TLS error can come from the name, not the setup.",
+    "post": "/blog/letting-linkding-out-of-the-house"
+  },
+  {
+    "title": "Flux bootstrap refused",
+    "impact": "Lost an afternoon before the cluster had GitOps.",
+    "cause": "The fine-grained GitHub token was missing the Administration permission.",
+    "fix": "Switched to a classic token with the full repo scope.",
+    "lesson": "Check token scopes, then GITHUB_TOKEN, then the repo name, in that order.",
+    "post": "/blog/setting-up-gitops-with-flux"
+  },
+  {
+    "title": "Capstone deploy broken by one stray letter",
+    "impact": "Flux apply failed on the first line of a manifest.",
+    "cause": "A stray character from a vim edit corrupted the apiVersion line.",
+    "fix": "Deleted the character and reconciled with --with-source.",
+    "lesson": "Run head -1 on anything you pasted.",
+    "post": "/blog/kubecraft-capstone-audiobookshelf"
+  }
+]

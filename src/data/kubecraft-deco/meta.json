@@ -1,0 +1,53 @@
+{
+  "updated": "2026-12-04",
+  "repo": "https://github.com/CravenCraven/homelab-kubecraft",
+  "title": "KubeCraft Homelab — projectpattie;",
+  "description": "A three-node k3s homelab built in public: GitOps with Flux, Cloudflare Tunnel, Prometheus, and a roadmap with proof.",
+  "headline": "A production-style Kubernetes platform on three bare-metal nodes, deployed entirely from Git, secured with zero open ports, and monitored end to end.",
+  "badges": [
+    { "text": "k3s v1.36.2" },
+    { "text": "3 nodes" },
+    { "text": "amd64 + arm64" },
+    { "text": "64 GB RAM" },
+    { "text": "15 apps" },
+    { "text": "0 open ports", "style": "dark" },
+    { "text": "Flux synced", "style": "pink" }
+  ],
+  "walkthroughIntro": "Ten steps, from bare laptops to 15 apps on the internet. Each one has what I did, why, what broke, and the file that proves it.",
+  "video": {
+    "url": "",
+    "length": "About 25 minutes",
+    "title": "Video walkthrough of the whole lab"
+  },
+  "hardware": {
+    "intro": "Three laptops that were in a drawer. None of them broken, just no longer getting updates.",
+    "totals": "3 NODES · 64 GB RAM · AMD64 + ARM64 · 1 CONTROL PLANE"
+  },
+  "capstonesIntro": "The capstones I'm building next, one for each skill I want to prove.",
+  "decisionsIntro": "Ten calls I made, why, and what each one cost.",
+  "buildLogSlugs": [
+    "automated-image-updates-with-renovate",
+    "n8n-authentik-sso",
+    "kubecraft-capstone-audiobookshelf",
+    "exercise-ingress-with-traefik",
+    "secrets-are-just-base64-and-other-lies-i-believed",
+    "letting-linkding-out-of-the-house",
+    "adding-persistent-storage-to-linkding",
+    "why-wont-my-loadbalancer-load-balance",
+    "where-does-the-grafana-password-come-from",
+    "not-ready-a-love-story",
+    "joining-the-dell-as-a-k3s-worker-node",
+    "setting-up-gitops-with-flux",
+    "fedora-asahi-on-an-m2",
+    "the-m2-air-as-a-homelab-node"
+  ],
+  "contact": {
+    "name": "Craven Craven",
+    "role": "DevOps / SRE",
+    "line": "Happy to give a live walkthrough of how a change moves from git to running.",
+    "email": "nicolecraven@gmail.com",
+    "linkedin": "https://linkedin.com/in/craven-craven",
+    "github": "https://github.com/CravenCraven",
+    "resume": ""
+  }
+}

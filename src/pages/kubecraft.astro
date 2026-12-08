@@ -1,388 +1,480 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+// KubeCraft homelab page, vintage Deco design.
+// Everything on this page comes from src/data/kubecraft-deco/. Edit the data, not the page.
+// The old page's data is still in src/data/kubecraft/, untouched.
 import { getCollection } from 'astro:content';
-import meta from '../data/kubecraft/meta.json';
-import hardware from '../data/kubecraft/hardware.json';
-import stack from '../data/kubecraft/stack.json';
-import decisions from '../data/kubecraft/decisions.json';
-import incidents from '../data/kubecraft/incidents.json';
-import roadmap from '../data/kubecraft/roadmap.json';
+import meta from '../data/kubecraft-deco/meta.json';
+import steps from '../data/kubecraft-deco/walkthrough.json';
+import hardware from '../data/kubecraft-deco/hardware.json';
+import stack from '../data/kubecraft-deco/stack.json';
+import capstones from '../data/kubecraft-deco/capstones.json';
+import incidents from '../data/kubecraft-deco/incidents.json';
+import decisions from '../data/kubecraft-deco/decisions.json';
+import roadmap from '../data/kubecraft-deco/roadmap.json';
+
+const canonical = new URL(Astro.url.pathname, Astro.site);
 
 // Build logs: every kubecraft post, plus any listed by slug in meta.json.
 const all = await getCollection('blog', ({ data }) => !data.draft);
-const bySlug = new Map(all.map(p => [p.slug, p]));
 const posts = all
   .filter(p => p.data.homelab === 'kubecraft' || meta.buildLogSlugs.includes(p.slug))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-const postUrl = (slug?: string) => (slug && bySlug.has(slug) ? `/blog/${slug}` : null);
-const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const logDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).toUpperCase();
 
 // Roadmap counts.
 const items = roadmap.flatMap(g => g.items);
 const done = items.filter(i => i.status === 'done').length;
-const doing = items.filter(i => i.status === 'doing').length;
-const pct = Math.round((done / items.length) * 100);
-const pctDoing = Math.round((doing / items.length) * 100);
+const tag = { done: ['d', 'DONE'], doing: ['n', 'NOW'], next: ['x', 'NEXT'] } as const;
+type Status = keyof typeof tag;
+const pad = (n: number) => String(n).padStart(2, '0');
 
-const badges = meta.badges.filter(b => b.v && b.v.trim() !== '');
-const label = { done: 'DONE', doing: 'NOW', next: 'NEXT' } as const;
-type Status = keyof typeof label;
+// Laptop line drawings. kind: pro | dell | air. idp keeps clipPath ids unique.
+const rays = [
+  [167.61481184656398, 77.88268179465432], [160.62179374417858, 61.0000268108921], [149.49750751954585, 46.50255815345098],
+  [135.00005362176367, 35.378252693660606], [118.11740791631702, 28.385212191460866], [100.00009287564278, 26.00000000006162],
+  [81.88277150565757, 28.385164115530188], [65.00010724360948, 35.378159818088974], [50.5026238265349, 46.5024268075445],
+  [39.37829913160648, 60.999865945642206], [32.38523622960474, 77.88250237274352],
+].map(([x, y]) => `<line x1="100" y1="96" x2="${x}" y2="${y}" stroke="#111314" stroke-width="1.2"/>`).join('');
+const screens = { pro: [28, 16, 144, 92], dell: [31, 19, 138, 86], air: [28, 16, 144, 92] } as const;
+const bases = { pro: 'M14 116 H186 L196 126 H4 Z', dell: 'M10 114 H190 L198 128 H2 Z', air: 'M16 117 H184 L192 124 H8 Z' } as const;
+const laptop = (kind: keyof typeof screens, idp: string) => {
+  const [x, y, w, h] = screens[kind];
+  const id = `${idp}${kind}`;
+  return `<svg viewBox="0 0 200 132" width="100%" style="max-width:230px;margin:0 auto;display:block" aria-hidden="true">
+<rect x="22" y="10" width="156" height="104" rx="6" fill="#fdd4bd" stroke="#111314" stroke-width="3"/>
+<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>
+<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f37f94" stroke="#111314" stroke-width="1.5"/>
+<g clip-path="url(#${id})">${rays}<circle cx="100" cy="96" r="16" fill="#111314"/></g>
+${kind === 'air' ? '<rect x="86" y="14" width="28" height="5" fill="#111314"/>' : ''}
+<path d="${bases[kind]}" fill="#111314"/>
+</svg>`;
+};
+const N = steps.length;
 ---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{meta.title}</title>
+<meta name="description" content={meta.description}>
+<link rel="canonical" href={canonical}>
+<meta property="og:title" content={meta.title}>
+<meta property="og:description" content={meta.description}>
+<meta property="og:image" content="/og-default.png">
+<meta property="og:url" content={canonical}>
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&family=Limelight&family=Poiret+One&display=swap">
+<style is:global>
+body{margin:0}
+a{color:#111314}a:hover{color:#111314}
+.fan{background:repeating-conic-gradient(from 270deg at 50% 100%,#f37f94 0deg 7.5deg,#fdd4bd 7.5deg 15deg)}
+.h2{margin:0;font-family:Limelight,serif;font-weight:400;font-size:38px;letter-spacing:.06em;text-align:center}
+.goal{border:2px solid #111314;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.goal h3{margin:0;font-family:'Poiret One',sans-serif;font-size:20px;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px}
+.goal ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-weight:400;font-size:15px}
+.goal li{display:flex;gap:8px;align-items:baseline}
+.d,.n,.x{flex:none;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;padding:0 5px}
+.d{background:#111314;color:#fdd4bd}.n{background:#f37f94}.x{border:1px solid #111314}
 
-<BaseLayout
-  title="kubecraft homelab — projectpattie;"
-  description="A three-node k3s homelab built in public: GitOps with Flux, Cloudflare Tunnel, Prometheus, and a roadmap with proof."
->
-  <div class="kc">
-
-    <!-- hero -->
-    <header class="hero">
-      <div class="hero-text">
-        <div class="kicker">{meta.hero.kicker}</div>
-        <h1>{meta.hero.title} <span class="accent">{meta.hero.titleAccent}</span></h1>
-        <p class="blurb">{meta.hero.blurb}</p>
-        {badges.length > 0 && (
-          <div class="badges">
-            {badges.map(b => (
-              <span class="badge"><span class="bk">{b.k}</span><span class={`bv t${b.t}`}>{b.v}</span></span>
-            ))}
-          </div>
-        )}
-        <div class="ctas">
-          <a class="btn primary" href={meta.repo} target="_blank" rel="noopener">View the repo</a>
-          <a class="btn" href="#logs">Read the build logs</a>
-        </div>
-      </div>
-      {meta.photo && <img class="hero-photo" src={meta.photo} alt="The three laptops that run the cluster" loading="lazy" />}
-    </header>
-
-    <!-- hardware -->
-    <section id="hardware">
-      <h2><span class="t1">#</span> Hardware</h2>
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead><tr class="th t1bg"><th>Role</th><th>Node</th><th>Device</th><th>OS</th><th>Arch</th><th>RAM</th><th>Label</th></tr></thead>
-          <tbody>
-            {hardware.map(h => (
-              <tr>
-                <td>{h.role}</td><td class="mono-strong">{h.host}</td><td>{h.device}</td><td>{h.os}</td><td>{h.arch}</td><td>{h.ram}</td>
-                <td><span class={`tag t${h.t}bg`}>{h.label}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p class="note">Workloads pick nodes by label, not hostname, so I can swap hardware without touching manifests. Total spend on hardware: nothing. It was all in a drawer.</p>
-    </section>
-
-    <!-- stack + deploy diagram -->
-    <section class="two-col">
-      <div class="col-wide">
-        <h2><span class="t2">#</span> Stack</h2>
-        <div class="tbl-wrap">
-          <table class="tbl">
-            <thead><tr class="th t2bg"><th>Layer</th><th>Tool</th><th>Job</th><th>Since</th><th>Status</th></tr></thead>
-            <tbody>
-              {stack.map(s => (
-                <tr class={s.status === 'next' ? 'dim-row' : ''}>
-                  <td class="dim">{s.layer}</td><td class="mono-strong">{s.tool}</td><td class="dim">{s.job}</td>
-                  <td class="dim nowrap">{s.since || '—'}</td>
-                  <td><span class={`chip ${s.status}`}>{label[s.status as Status]}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="col-narrow">
-        <h2><span class="t4">#</span> How it deploys</h2>
-        <div class="diagram">
-          <div class="box t1bg"><b>GitHub · homelab-kubecraft</b><small>source of truth · SOPS-encrypted secrets</small></div>
-          <div class="line t1"></div>
-          <div class="tiny">Flux pulls every 1 to 10 minutes</div>
-          <div class="line t3"></div>
-          <div class="box t3bg"><b>Flux</b><small>Kustomize + HelmRelease · decrypts with age</small></div>
-          <div class="line t2"></div>
-          <div class="cluster">
-            <div class="cl-label t2">K3S CLUSTER · 3 NODES</div>
-            <div class="grid3">
-              <div class="box dark"><b>control plane</b><small>amd64 · light</small></div>
-              <div class="box dark"><b>worker</b><small>amd64 · heavy</small></div>
-              <div class="box dark"><b>worker</b><small>arm64 · compute</small></div>
-            </div>
-            <div class="grid2">
-              <div class="box t5bg"><b>apps</b><small>linkding · audiobookshelf · mealie · ntfy · homepage · littlelink</small></div>
-              <div class="box t4bg"><b>monitoring</b><small>kube-prometheus-stack · Grafana</small></div>
-            </div>
-          </div>
-          <div class="line t5"></div>
-          <div class="box t5bg"><b>cloudflared</b><small>outbound tunnel · no open ports</small></div>
-          <div class="line t5"></div>
-          <div class="box dark"><b>Internet</b><small>you, through Cloudflare</small></div>
-        </div>
-        <p class="note">Nothing is applied by hand. Every box above is a folder in the repo.</p>
-      </div>
-    </section>
-
-    <!-- screenshots (hidden until there are some) -->
-    {meta.screenshots.length > 0 && (
-      <section id="screens">
-        <h2><span class="t5">#</span> Screenshots</h2>
-        <div class="shots">
-          {meta.screenshots.map((s: any) => (
-            <figure>
-              <img src={`/kubecraft/screenshots/${s.file}`} alt={s.title} loading="lazy" />
-              <figcaption><b>{s.title}</b> · <span class="dim">{s.note}</span></figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
-    )}
-
-    <!-- incidents -->
-    {incidents.length > 0 && (
-      <section id="broke">
-        <h2><span class="t3">#</span> Things that broke</h2>
-        <div class="rows">
-          {incidents.map(i => (
-            <div class={`row t${i.t}bd`}>
-              <div class="row-title">{i.title}</div>
-              <div class="row-body">
-                <b>Impact:</b> {i.impact} <b>Cause:</b> {i.cause} <b>Fix:</b> {i.fix} <b>Lesson:</b> {i.lesson}
-              </div>
-              {postUrl(i.post) && <a class="row-link" href={postUrl(i.post)}>read the post →</a>}
-            </div>
-          ))}
-        </div>
-      </section>
-    )}
-
-    <!-- decisions -->
-    {decisions.length > 0 && (
-      <section id="decisions">
-        <h2><span class="t6">#</span> Decisions</h2>
-        <div class="tbl-wrap">
-          <table class="tbl adr">
-            <thead><tr class="th t6bg"><th>ID</th><th>Decision</th><th>Why</th><th>Tradeoff</th><th>Status</th></tr></thead>
-            <tbody>
-              {decisions.map(d => (
-                <tr>
-                  <td class="nowrap mono-strong">{d.id}</td>
-                  <td class="mono-strong">{d.decision}{postUrl(d.post) && <a class="src" href={postUrl(d.post)}>post →</a>}</td>
-                  <td class="dim">{d.why}</td>
-                  <td class="dim">{d.tradeoff}</td>
-                  <td><span class={`tag ${d.status === 'accepted' ? 't4bg' : 't1bg'}`}>{d.status}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    )}
-
-    <!-- roadmap -->
-    <section id="roadmap">
-      <div class="rm-head">
-        <h2><span class="t1">#</span> Roadmap <span class="dim small">· {done}/{items.length} done · {roadmap.length} goals · updated {meta.updated}</span></h2>
-        <div class="filters" role="group" aria-label="filter roadmap">
-          <button type="button" class="f on" data-f="all">all</button>
-          <button type="button" class="f" data-f="done">done</button>
-          <button type="button" class="f" data-f="doing">now</button>
-          <button type="button" class="f" data-f="next">next</button>
-        </div>
-      </div>
-      <div class="bar"><div class="bar-done" style={`width:${pct}%`}></div><div class="bar-doing" style={`width:${pctDoing}%`}></div></div>
-      <div class="goals">
-        {roadmap.map((g, gi) => (
-          <div class="goal" data-goal>
-            <div class={`goal-head t${g.t}bg`}><span>{String(gi + 1).padStart(2, '0')} · {g.goal}</span><span>{g.items.filter(i => i.status === 'done').length}/{g.items.length}</span></div>
-            <ul>
-              {g.items.map(i => (
-                <li data-s={i.status}>
-                  <span class={`chip ${i.status}`}>{label[i.status as Status]}</span>
-                  <span class={i.status === 'next' ? 'dim' : ''}>{i.name}</span>
-                  {postUrl(i.post) && <a class="src" href={postUrl(i.post)}>post →</a>}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </section>
-
-    <!-- build logs + brasil -->
-    <section class="two-col" id="logs">
-      <div class="col-wide">
-        <h2><span class="t2">#</span> Build logs <span class="dim small">· {posts.length} posts</span></h2>
-        <div class="rows">
-          {posts.map(p => (
-            <a class="log" href={`/blog/${p.slug}`}>
-              <span class="log-cat">{p.data.category}</span>
-              <span class="log-title">{p.data.title}</span>
-              <span class="dim small nowrap">{fmt(p.data.date)}</span>
-            </a>
-          ))}
-        </div>
-      </div>
-      <a class="col-narrow brasil" href="/brasil/demo">
-        <span class="small-caps">also on this site</span>
-        <span class="brasil-title">Laboratório Brasil</span>
-        <span>My second homelab project: a self-hosted Brazilian Portuguese learning platform.</span>
-        <span class="brasil-cta">/brasil/demo →</span>
-      </a>
-    </section>
-
-    <!-- contact band -->
-    <section class="band">
-      <div>
-        <div class="small-caps">{meta.contact.name} · {meta.contact.role}</div>
-        <div class="band-title">{meta.contact.headline}</div>
-        <div>{meta.contact.line}</div>
-      </div>
-      <div class="ctas">
-        <a class="btn dark" href={meta.contact.linkedin} target="_blank" rel="noopener">LinkedIn</a>
-        <a class="btn outline-dark" href={meta.contact.github} target="_blank" rel="noopener">GitHub</a>
-        <a class="btn outline-dark" href={meta.contact.email}>Email</a>
-      </div>
-    </section>
-
-  </div>
-</BaseLayout>
-
-<script>
-  // Roadmap filter. Works without JS: everything shows by default.
-  const buttons = document.querySelectorAll<HTMLButtonElement>('.filters .f');
-  const goals = document.querySelectorAll<HTMLElement>('[data-goal]');
-  buttons.forEach(b => b.addEventListener('click', () => {
-    const f = b.dataset.f;
-    buttons.forEach(x => x.classList.toggle('on', x === b));
-    goals.forEach(g => {
-      let visible = 0;
-      g.querySelectorAll<HTMLElement>('li').forEach(li => {
-        const show = f === 'all' || li.dataset.s === f;
-        li.hidden = !show; if (show) visible++;
-      });
-      g.hidden = visible === 0;
-    });
-  }));
-</script>
-
-<style>
-  .kc { max-width: 1120px; margin: 0 auto; padding: 48px 24px 64px; display: flex; flex-direction: column; gap: 56px; }
-  h2 { font-size: 18px; margin: 0 0 14px; }
-  h2 .small { font-size: 12px; font-weight: 400; }
-  .dim { color: var(--dim); } .small { font-size: 12px; } .nowrap { white-space: nowrap; }
-  .note { font-size: 12px; color: var(--dim); margin: 10px 0 0; max-width: 720px; }
-  .mono-strong { color: var(--head); font-weight: 700; }
-  .small-caps { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-
-  /* track colours */
-  .t1 { color: var(--t1); } .t2 { color: var(--t2); } .t3 { color: var(--t3); } .t4 { color: var(--t4); } .t5 { color: var(--t5); } .t6 { color: var(--t6); }
-  .t1bg { background: var(--t1); color: var(--bg); } .t2bg { background: var(--t2); color: var(--bg); } .t3bg { background: var(--t3); color: var(--bg); }
-  .t4bg { background: var(--t4); color: var(--bg); } .t5bg { background: var(--t5); color: var(--bg); } .t6bg { background: var(--t6); color: var(--bg); }
-  .t1bd { border-left-color: var(--t1); } .t2bd { border-left-color: var(--t2); } .t3bd { border-left-color: var(--t3); }
-  .t4bd { border-left-color: var(--t4); } .t5bd { border-left-color: var(--t5); } .t6bd { border-left-color: var(--t6); }
-
-  /* hero */
-  .hero { display: flex; flex-wrap: wrap; gap: 28px; align-items: stretch; }
-  .hero-text { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-  .kicker { font-size: 12px; font-weight: 700; color: var(--a1); }
-  .hero h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; margin: 0; }
-  .hero h1 .accent { color: var(--a3); }
-  .blurb { color: var(--tx); font-size: 15px; line-height: 1.7; max-width: 680px; margin: 0; }
-  .hero-photo { flex: 1 1 320px; min-height: 240px; object-fit: cover; border-radius: 8px; border: 1px solid var(--bd); }
-  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
-  .badge { display: inline-flex; font-size: 12px; font-weight: 700; border-radius: 4px; overflow: hidden; }
-  .badge .bk { background: var(--bg2); color: var(--tx); padding: 5px 8px; border: 1px solid var(--bd); border-right: 0; }
-  .badge .bv { padding: 5px 8px; color: var(--bg); }
-  .badge .bv.t1 { background: var(--t1); } .badge .bv.t2 { background: var(--t2); } .badge .bv.t3 { background: var(--t3); }
-  .badge .bv.t4 { background: var(--t4); } .badge .bv.t5 { background: var(--t5); } .badge .bv.t6 { background: var(--t6); }
-  .ctas { display: flex; gap: 10px; flex-wrap: wrap; }
-  .btn { display: inline-block; padding: 11px 18px; border-radius: 6px; border: 2px solid var(--head); color: var(--head); font-weight: 700; font-size: 13px; min-height: 44px; box-sizing: border-box; }
-  .btn.primary { background: var(--a1); border-color: var(--a1); color: var(--bg); }
-  .btn.dark { background: var(--bg); border-color: var(--bg); color: var(--head); }
-  .btn.outline-dark { border-color: var(--bg); color: var(--bg); }
-  .btn:hover { text-decoration: none; filter: brightness(1.1); }
-
-  /* tables */
-  .tbl-wrap { overflow-x: auto; border-radius: 8px; background: var(--card); border: 1px solid var(--bd); }
-  .tbl { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
-  .tbl th { text-align: left; padding: 10px 14px; font-weight: 700; }
-  .tbl td { padding: 9px 14px; border-top: 1px solid var(--bd); vertical-align: top; }
-  .tbl.adr { min-width: 860px; }
-  .dim-row td { opacity: .75; }
-  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
-  .chip { display: inline-block; width: 44px; text-align: center; padding: 2px 0; border-radius: 4px; font-size: 10px; font-weight: 700; flex-shrink: 0; }
-  .chip.done { background: var(--t1); color: var(--bg); }
-  .chip.doing { background: var(--t3); color: var(--bg); }
-  .chip.next { background: transparent; color: var(--dim); border: 1px solid var(--bd2); }
-  .src { font-size: 11px; font-weight: 700; margin-left: 8px; white-space: nowrap; }
-
-  /* two-column sections */
-  .two-col { display: flex; flex-wrap: wrap; gap: 28px; }
-  .col-wide { flex: 999 1 520px; min-width: 0; }
-  .col-narrow { flex: 1 1 320px; min-width: 0; }
-
-  /* diagram */
-  .diagram { border-radius: 8px; background: var(--card); border: 1px solid var(--bd); padding: 16px; display: flex; flex-direction: column; align-items: center; }
-  .box { width: 100%; box-sizing: border-box; border-radius: 6px; padding: 8px 10px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
-  .box b { font-size: 12px; } .box small { font-size: 10px; opacity: .85; line-height: 1.4; }
-  .box.dark { background: var(--bg2); color: var(--tx); border: 1px solid var(--bd); }
-  .line { width: 2px; height: 14px; background: currentColor; }
-  .tiny { font-size: 10px; color: var(--dim); padding: 2px 0; }
-  .cluster { width: 100%; box-sizing: border-box; border: 1px dashed var(--a2); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .cl-label { font-size: 10px; font-weight: 700; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-
-  /* screenshots */
-  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-  .shots figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
-  .shots img { width: 100%; height: 160px; object-fit: cover; border-radius: 6px; border: 1px solid var(--bd); }
-  .shots figcaption { font-size: 12px; }
-
-  /* incidents / logs */
-  .rows { display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; background: var(--card); border: 1px solid var(--bd); }
-  .row { display: flex; flex-wrap: wrap; gap: 10px 16px; padding: 14px 18px; border-left: 6px solid var(--bd); border-bottom: 1px solid var(--bd); align-items: flex-start; }
-  .row:last-child { border-bottom: 0; }
-  .row-title { flex: 1 1 220px; font-weight: 700; color: var(--head); font-size: 14px; }
-  .row-body { flex: 3 1 420px; font-size: 13px; line-height: 1.6; color: var(--dim); }
-  .row-body b { color: var(--tx); }
-  .row-link { font-size: 12px; font-weight: 700; flex: 0 0 auto; }
-  .log { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--bd); color: var(--tx); font-size: 13px; }
-  .log:last-child { border-bottom: 0; }
-  .log:hover { background: var(--bd); text-decoration: none; }
-  .log-cat { width: 92px; text-align: center; padding: 2px 0; border-radius: 4px; font-size: 10px; font-weight: 700; background: var(--a2); color: var(--bg); text-transform: uppercase; }
-  .log-title { flex: 1 1 240px; font-weight: 700; color: var(--head); }
-
-  /* brasil card */
-  .brasil { align-self: flex-start; border-radius: 8px; background: var(--t4); color: var(--bg); padding: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.6; }
-  .brasil:hover { text-decoration: none; filter: brightness(1.05); }
-  .brasil-title { font-size: 22px; font-weight: 700; line-height: 1.2; }
-  .brasil-cta { font-weight: 700; }
-
-  /* roadmap */
-  .rm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-  .filters { display: flex; gap: 6px; flex-wrap: wrap; }
-  .f { min-height: 44px; padding: 8px 14px; border-radius: 6px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; border: 2px solid var(--bd2); background: transparent; color: var(--tx); }
-  .f.on { background: var(--a1); border-color: var(--a1); color: var(--bg); }
-  .bar { height: 10px; border-radius: 5px; background: var(--card); border: 1px solid var(--bd); overflow: hidden; display: flex; margin: 14px 0; }
-  .bar-done { background: var(--t1); } .bar-doing { background: var(--t3); }
-  .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; align-items: start; }
-  .goal { border-radius: 8px; background: var(--card); border: 1px solid var(--bd); overflow: hidden; }
-  .goal-head { display: flex; justify-content: space-between; gap: 10px; padding: 9px 14px; font-size: 13px; font-weight: 700; }
-  .goal ul { list-style: none; margin: 0; padding: 6px 6px 8px; display: flex; flex-direction: column; }
-  .goal li { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 8px; font-size: 13px; color: var(--head); }
-  .goal li[hidden] { display: none; }
-
-  /* contact band */
-  .band { border-radius: 10px; background: var(--a1); color: var(--bg); padding: 32px 28px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; font-size: 14px; line-height: 1.6; }
-  .band-title { font-size: 26px; font-weight: 700; line-height: 1.2; margin: 6px 0; }
-
-  @media (max-width: 640px) {
-    .kc { padding: 32px 16px 48px; gap: 44px; }
-    .grid3 { grid-template-columns: 1fr; }
-    .goals { grid-template-columns: 1fr; }
-  }
+.lbl{font-family:'Poiret One',sans-serif;font-size:14px;letter-spacing:.18em;font-weight:400}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.blk{display:flex;flex-direction:column;gap:3px}
+.blk p{margin:0;font-weight:400;font-size:16.5px;line-height:1.55}
+.blk.broke{border-left:6px solid #f37f94;padding-left:12px}
+.blk a{font-weight:600}
+.code{margin:0;border:2px solid #111314;background:#111314;color:#fdd4bd;min-width:0}
+.code figcaption{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;background:#f37f94;color:#111314;padding:3px 10px;overflow-wrap:anywhere}
+.code pre{margin:0;padding:12px 14px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.5;font-weight:400;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.ph{border:2px dashed #111314;min-height:130px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;text-align:center;padding:14px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:400;background:repeating-linear-gradient(45deg,transparent 0 10px,rgba(243,127,148,.22) 10px 20px)}
+.ph b{font-family:'Poiret One',sans-serif;font-size:15px;letter-spacing:.14em;font-weight:400}
+.tags{margin:0;display:flex;flex-wrap:wrap;gap:8px;font-size:15px}.tags span{background:#f37f94;padding:0 8px}
+.slinks{margin:0;display:flex;flex-wrap:wrap;gap:8px 22px;font-size:16px;border-top:1px solid #111314;padding-top:12px}
+.idx{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.idx button{width:38px;height:38px;border:2px solid #111314;background:transparent;color:#111314;font-family:Limelight,serif;font-size:17px;cursor:pointer;padding:0}
+.idx button[aria-current=step]{background:#111314;color:#fdd4bd}
+.opt{display:flex;align-items:center;gap:12px;font-family:'Poiret One',sans-serif;font-size:18px;letter-spacing:.18em}
+.opt:before,.opt:after{content:"";flex:1;border-top:4px double currentColor}
+.hw{border:6px double #111314;padding:10px;display:flex}
+.hw>div{border:2px solid #111314;padding:18px 18px 20px;display:flex;flex-direction:column;gap:10px;flex:1;text-align:center}
+.hw h3{margin:0;font-family:Limelight,serif;font-weight:400;font-size:30px;line-height:1.1;overflow-wrap:anywhere}
+.spec{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;font-size:15.5px;border-top:1px solid #111314;padding-top:10px}
+.spec dt{font-family:'Poiret One',sans-serif;letter-spacing:.12em}.spec dd{margin:0;font-weight:400}
+.runs{margin:0;text-align:left;font-size:15px;font-weight:400;background:rgba(243,127,148,.25);padding:8px 10px}
+.runs b{font-family:'Poiret One',sans-serif;letter-spacing:.14em;font-weight:400;display:block}
+.cmp{width:100%;border-collapse:collapse;font-size:16px}
+.cmp th,.cmp td{border-bottom:1px solid rgba(253,212,189,.35);padding:9px 10px;text-align:left;vertical-align:top}
+.cmp th{font-family:'Poiret One',sans-serif;font-weight:400;letter-spacing:.14em;color:#afd472;white-space:nowrap}
+.cmp td{font-weight:400}
+.cmp thead th{font-family:Limelight,serif;color:#fdd4bd;letter-spacing:.02em;font-size:22px;border-bottom:2px solid #f37f94}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;text-align:center}
+.tot div{border:2px solid #f37f94;padding:10px}.tot b{display:block;font-family:Limelight,serif;font-weight:400;font-size:40px;line-height:1.1}
+.tot span{font-family:'Poiret One',sans-serif;letter-spacing:.16em;font-size:14px}
+.box{border:6px double #111314;padding:12px 16px;text-align:center;box-sizing:border-box}
+.box b.t{font-family:Limelight,serif;font-weight:400;font-size:22px}
+.box span{font-weight:400;font-size:15.5px}
+.arrow{display:flex;align-items:center;gap:12px;height:56px}
+.arrow i{display:flex;flex-direction:column;align-items:center;height:100%}
+.arrow i:before{content:"";flex:1;border-left:3px solid #111314}
+.arrow i:after{content:"";border-left:9px solid transparent;border-right:9px solid transparent;border-top:12px solid #111314}
+.arrow em{font-style:normal;font-family:'Poiret One',sans-serif;font-size:16px;letter-spacing:.08em;background:#f37f94;padding:0 8px}
+.ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.ks div{border:2px solid #111314;padding:8px 10px;font-size:15px;text-align:left}
+.ks code,.tree code{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600}
+.ks small{display:block;font-weight:400;font-size:14px}
+.path{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:6px}
+.path div{border:2px solid #fdd4bd;padding:8px 10px;text-align:center;font-size:14.5px;flex:1 1 110px}
+.path div small{display:block;font-weight:400;font-size:13px}
+.path i{align-self:center;font-style:normal;color:#f37f94;font-size:20px}
+.tree{margin:0;background:#111314;color:#fdd4bd;padding:16px 18px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.6;font-weight:400;overflow-x:auto;white-space:pre}
+.tree .c{color:#afd472}
+.adr{display:grid;grid-template-columns:110px 1fr;gap:4px 16px;padding:12px 0;border-bottom:1px solid #111314}
+.adr:last-child{border-bottom:none}
+.adr>span:first-child{font-family:'Poiret One',sans-serif;font-size:18px}
+.adr .w{font-weight:400}
+.adr .src{font-size:14px;font-weight:600}
+.btn{min-height:46px;box-sizing:border-box;display:inline-flex;align-items:center;padding:10px 22px;text-decoration:none;letter-spacing:.06em;font-size:17px}
+.fan-dark{background:repeating-conic-gradient(from 270deg at 50% 100%,#111314 0deg 7.5deg,#f37f94 7.5deg 15deg)}
+@media (max-width:760px){.sgrid{grid-template-columns:1fr}.adr{grid-template-columns:1fr}.wk-head{grid-template-columns:1fr!important}}
+.ph img{max-width:100%;height:auto;display:block}
+.drawings{display:flex;gap:10px;align-items:flex-end;width:100%}
+.drawings>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.road a{color:inherit;text-decoration-thickness:1px;text-underline-offset:2px}
 </style>
+</head>
+<body style="background:#fdd4bd">
+
+<div style="background: #fdd4bd; color: #111314; font-family: 'Josefin Sans', sans-serif; font-size: 18px; line-height: 1.55; font-weight: 600">
+
+<nav style="background: #111314; color: #fdd4bd; padding: 12px 24px; border-bottom: 6px double #f37f94">
+<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 22px; font-family: 'Poiret One', sans-serif; font-size: 18px; letter-spacing: 0.12em">
+<a href="/" style="color: #f37f94; text-decoration: none">&#8249; HOME</a><a href="#walkthrough" style="color: #fdd4bd; text-decoration: none">WALKTHROUGH</a><a href="#hardware" style="color: #fdd4bd; text-decoration: none">HARDWARE</a><a href="#stack" style="color: #fdd4bd; text-decoration: none">STACK</a><a href="#deploys" style="color: #fdd4bd; text-decoration: none">HOW IT DEPLOYS</a><a href="#projects" style="color: #fdd4bd; text-decoration: none">CAPSTONES</a><a href="#broke" style="color: #fdd4bd; text-decoration: none">WHAT BROKE</a><a href="#decisions" style="color: #fdd4bd; text-decoration: none">DECISIONS</a><a href="#roadmap" style="color: #fdd4bd; text-decoration: none">ROADMAP</a><a href="#logs" style="color: #fdd4bd; text-decoration: none">BUILD LOGS</a>
+</div>
+</nav>
+
+<header style="padding: 56px 24px 48px">
+<div style="max-width: 920px; margin: 0 auto; border: 6px double #111314; padding: 10px">
+<div style="border: 2px solid #111314; padding: 0 24px 40px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+<div class="fan" aria-hidden="true" style="width: min(420px, 90%); aspect-ratio: 2 / 1; border-radius: 420px 420px 0 0; border: 2px solid #111314; border-top: none; margin-top: -2px; box-sizing: border-box"></div>
+<h1 style="margin: 0; font-family: Limelight, serif; font-weight: 400; font-size: clamp(44px, 8vw, 92px); line-height: 1.0; letter-spacing: 0.04em">KUBECRAFT<br><span style="background: #f37f94; padding: 0 12px">HOMELAB</span></h1>
+<div aria-hidden="true" style="display: flex; align-items: center; gap: 12px; width: min(460px, 100%)"><span style="flex: 1; border-top: 4px double #111314"></span><span style="width: 12px; height: 12px; background: #f37f94; transform: rotate(45deg)"></span><span style="width: 12px; height: 12px; background: #111314; transform: rotate(45deg)"></span><span style="width: 12px; height: 12px; background: #f37f94; transform: rotate(45deg)"></span><span style="flex: 1; border-top: 4px double #111314"></span></div>
+<p style="margin: 0; max-width: 700px; font-size: 21px; line-height: 1.5">{meta.headline}</p>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px">
+{meta.badges.map(b => (
+  b.style === 'dark' ? <li style="background: #111314; color: #fdd4bd; padding: 4px 12px">{b.text}</li>
+  : b.style === 'pink' ? <li style="background: #f37f94; padding: 4px 12px">{b.text}</li>
+  : <li style="border: 2px solid #111314; padding: 4px 12px">{b.text}</li>
+))}
+</ul>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px">
+<a href={meta.repo} style="background: #111314; color: #fdd4bd; padding: 12px 22px; text-decoration: none; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; letter-spacing: 0.06em">See the repo on GitHub</a>
+<a href="#logs" style="border: 2px solid #111314; padding: 10px 20px; text-decoration: none; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; letter-spacing: 0.06em">Read the build logs</a>
+</div>
+</div>
+</div>
+</header>
+
+<section id="walkthrough" style="padding: 0 24px 64px">
+<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<h2 class="h2">WALK THROUGH THE BUILD</h2>
+<p style="margin: 0; text-align: center; font-weight: 400">{meta.walkthroughIntro}</p>
+<nav class="idx" aria-label="Walkthrough steps">{steps.map((s, i) => <button type="button" data-go={i + 1} aria-label={`Step ${i + 1}: ${s.title}`}>{i + 1}</button>)}</nav>
+<div style="border: 6px double #111314; padding: 10px">
+<div style="border: 2px solid #111314; padding: 28px; min-height: 560px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px">
+{steps.map((s, i) => (
+<div data-slide={i + 1} hidden={i > 0}>
+<div style="display:flex;flex-direction:column;gap:20px">
+<div class="wk-head" style="display:grid;grid-template-columns:88px 1fr;gap:20px;align-items:center">
+<span style="width:80px;height:80px;border-radius:50%;background:#111314;color:#fdd4bd;display:flex;align-items:center;justify-content:center;font-family:Limelight,serif;font-size:40px">{i + 1}</span>
+<div style="display:flex;flex-direction:column;gap:8px">
+<h3 style="margin:0;font-family:Limelight,serif;font-weight:400;font-size:30px;line-height:1.15">{s.title}</h3>
+<p class="tags">{s.tags.map(t => <span>{t}</span>)}</p>
+</div>
+</div>
+<div class="sgrid">
+<div class="col">
+<div class="blk"><span class="lbl">WHAT I DID</span><p>{s.did}</p></div>
+<div class="blk"><span class="lbl">WHY</span><p>{s.why}{s.adrs.map((a, j) => <Fragment>{j === 0 ? ' ' : ' · '}<a href={`#${a.toLowerCase()}`}>{a}</a></Fragment>)}</p></div>
+<div class="blk broke"><span class="lbl">WHAT BROKE</span><p>{s.broke}</p></div>
+</div>
+<div class="col">
+<figure class="code"><figcaption>{s.file}</figcaption><pre>{s.code}</pre></figure>
+{s.image.src === 'drawing' ? (
+  <div class="ph" style="background:none;border-style:solid"><div class="drawings">{hardware.map(h => <div><Fragment set:html={laptop(h.drawing as 'pro' | 'dell' | 'air', 'w')} /><span>{h.label.replace('workload=', '')}</span></div>)}</div></div>
+) : s.image.src ? (
+  <figure style="margin:0;border:2px solid #111314"><img src={s.image.src} alt={s.image.about} loading="lazy" style="width:100%;height:auto;display:block"></figure>
+) : (
+  <div class="ph"><b>{s.image.kind} · COMING SOON</b><span>{s.image.about}</span></div>
+)}
+</div>
+</div>
+<p class="slinks">{s.links.map(l => <a href={l.url}>{l.label}</a>)}</p>
+</div>
+</div>
+))}
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div aria-hidden="true" style={`display: grid; grid-template-columns: repeat(${N}, minmax(0, 1fr)); gap: 6px`}>{steps.map((_, i) => <span style="height:6px;border:1px solid #111314;background:transparent" data-seg={i + 1}></span>)}</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<button type="button" data-act="prev" style="min-height: 44px; padding: 0 20px; border: 2px solid #111314; background: transparent; color: #111314; font-family: 'Josefin Sans', sans-serif; font-weight: 700; font-size: 16px; cursor: pointer">&#8249; Back</button>
+<span style="font-family: 'Poiret One', sans-serif; font-size: 18px; letter-spacing: 0.16em">STEP <span data-num>1</span> OF {N}</span>
+<button type="button" data-act="next" style="min-height: 44px; padding: 0 20px; border: 2px solid #111314; background: #111314; color: #fdd4bd; font-family: 'Josefin Sans', sans-serif; font-weight: 700; font-size: 16px; cursor: pointer">Next &#8250;</button>
+</div>
+</div>
+</div>
+</div>
+<div style="border: 6px double #111314; padding: 10px">
+<div style="border: 2px dashed #111314; padding: 22px; display: grid; grid-template-columns: 90px 1fr; gap: 20px; align-items: center" class="wk-head">
+<span aria-hidden="true" style="width: 78px; height: 78px; border-radius: 50%; background: #f37f94; border: 2px solid #111314; display: flex; align-items: center; justify-content: center"><span style="border-left: 24px solid #111314; border-top: 15px solid transparent; border-bottom: 15px solid transparent; margin-left: 7px"></span></span>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span class="lbl">THE FULL TOUR · {meta.video.length.toUpperCase()}{meta.video.url ? '' : ' · COMING SOON'}</span>
+{meta.video.url
+  ? <a href={meta.video.url} style="font-family: Limelight, serif; font-weight: 400; font-size: 26px">{meta.video.title}</a>
+  : <b style="font-family: Limelight, serif; font-weight: 400; font-size: 26px">{meta.video.title}</b>}
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="hardware" style="padding: 0 24px 56px">
+<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+<h2 class="h2">HARDWARE</h2>
+<p style="margin:0;text-align:center;font-family:'Poiret One',sans-serif;font-size:22px;letter-spacing:.06em">{meta.hardware.intro}</p>
+<div aria-hidden="true" style="display:flex;flex-direction:column;align-items:center;gap:0">
+<div style="display:flex;align-items:center;gap:0">
+<span style="border:2px solid #111314;padding:4px 14px;font-family:'Poiret One',sans-serif;letter-spacing:.14em">ROUTER</span>
+<span style="width:46px;border-top:3px solid #111314"></span>
+<span style="border:2px solid #111314;background:#111314;color:#fdd4bd;padding:4px 14px;font-family:'Poiret One',sans-serif;letter-spacing:.14em">GIGABIT SWITCH</span>
+</div>
+<span style="height:22px;border-left:3px solid #111314"></span>
+<span style="width:min(66%,700px);height:22px;border:3px solid #111314;border-bottom:none"></span>
+<span style="width:min(66%,700px);display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;transform:translateY(-2px)"><span style="transform:translateX(-50%)">▼</span><span>▼</span><span style="transform:translateX(50%)">▼</span></span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;margin-top:-6px">
+{hardware.map(h => (
+<div class="hw"><div>
+<span class="lbl">{h.role}</span>
+<Fragment set:html={laptop(h.drawing as 'pro' | 'dell' | 'air', 'c')} />
+<h3>{h.host}</h3>
+<span style="font-family:'Poiret One',sans-serif;font-size:18px;letter-spacing:.08em">{h.device}</span>
+<dl class="spec"><dt>CHIP</dt><dd>{h.chip}</dd><dt>OS</dt><dd>{h.os}</dd><dt>RAM</dt><dd>{h.ram}</dd><dt>LABEL</dt><dd><span style="background:#f37f94;padding:0 6px;font-weight:600">{h.label}</span></dd></dl>
+<p class="runs"><b>RUNS HERE</b>{h.runs}</p>
+</div></div>
+))}
+</div>
+<p style="margin:0;text-align:center"><span style="background:#111314;color:#fdd4bd;padding:4px 14px;font-family:'Poiret One',sans-serif;letter-spacing:.1em">{meta.hardware.totals}</span></p>
+</div>
+</section>
+
+<section id="stack" style="background: #111314; color: #fdd4bd; padding: 56px 24px; border-top: 6px double #f37f94; border-bottom: 6px double #f37f94">
+<div style="max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<h2 class="h2">THE STACK</h2>
+<div style="display: grid; grid-template-columns: 1fr 1fr 110px; gap: 0 16px; font-size: 17px">
+<span style="font-family: 'Poiret One', sans-serif; letter-spacing: 0.14em; color: #afd472; padding-bottom: 8px; border-bottom: 2px solid #f37f94">TOOL</span><span style="font-family: 'Poiret One', sans-serif; letter-spacing: 0.14em; color: #afd472; padding-bottom: 8px; border-bottom: 2px solid #f37f94">JOB</span><span style="font-family: 'Poiret One', sans-serif; letter-spacing: 0.14em; color: #afd472; padding-bottom: 8px; border-bottom: 2px solid #f37f94">STATUS</span>
+{stack.map(s => (
+<Fragment>
+<b style="padding: 7px 0">{s.tool}</b><span style="padding: 7px 0; font-weight: 400">{s.job}</span>
+{s.status === 'done' ? <span style="padding: 7px 0">Done</span>
+ : s.status === 'now' ? <span style="padding: 7px 0"><span style="background: #f37f94; color: #111314; padding: 0 6px">Now</span></span>
+ : <span style="padding: 7px 0; color: #afd472">Next</span>}
+</Fragment>
+))}
+</div>
+</div>
+</section>
+
+<section id="deploys" style="padding: 56px 24px">
+<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<h2 class="h2">HOW IT DEPLOYS</h2>
+<p style="margin: 0; text-align: center; font-weight: 400">A <code style="font-family:'IBM Plex Mono',monospace;font-size:15px">git push</code> is the deploy. Here's every hop, and the folder each one lives in.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;align-items:start">
+
+<figure role="img" aria-label="Deploy flow: I push to GitHub, Renovate opens pull requests, Flux bootstrapped from homelab-brasil pulls the repo, decrypts secrets and applies five Kustomizations to the three-node k3s cluster. Traffic comes in from the internet through Cloudflare, the tunnel, Traefik and Authentik." style="margin:0;display:flex;flex-direction:column;align-items:center">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%">
+<div class="box"><b class="t">Me</b><br><span>edit YAML on my Mac, git push</span></div>
+<div class="box" style="border-style:double;border-color:#111314;background:rgba(243,127,148,.25)"><b class="t">Renovate</b><br><span>CronJob, hourly · opens a PR when an image has a new version</span></div>
+</div>
+<div class="arrow"><i></i><em>push · review + merge</em></div>
+<div class="box" style="width:100%"><b class="t">GitHub · homelab-kubecraft</b><br><span>main is the source of truth · secrets SOPS-encrypted</span></div>
+<div class="arrow"><i></i><em>Flux pulls every 1 to 10 minutes</em></div>
+<div class="box" style="width:100%;background:#111314;color:#fdd4bd"><b class="t">Flux</b><br><span>bootstrapped from homelab-brasil · source: flux-system-kubecraft · decrypts with sops-age · prune: true</span></div>
+<div class="arrow"><i></i><em>five Kustomizations</em></div>
+<div style="width:100%;border:6px double #111314;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<div class="ks">
+<div><code>auth-controllers</code><small>Authentik HelmRelease</small></div>
+<div style="border-top:6px solid #f37f94"><code>apps</code><small>15 apps · waits for auth-controllers</small></div>
+<div><code>infrastructure-controllers</code><small>Renovate · OpenTofu state namespace</small></div>
+<div><code>monitoring-controllers</code><small>kube-prometheus-stack</small></div>
+<div><code>monitoring-configs</code><small>monitors for Traefik, CNPG, Uptime Kuma · waits for monitoring-controllers</small></div>
+</div>
+</div>
+<div class="arrow"><i></i><em>applied to</em></div>
+<div style="width:100%;border:6px double #111314;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;text-align:center">
+<p style="margin:0;font-family:'Poiret One',sans-serif;font-size:19px;letter-spacing:.2em">K3S CLUSTER · 3 NODES</p>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:15px">
+<div style="border:2px solid #111314;padding:6px"><b>craventhegreat</b><br><span style="font-weight:400">control plane · light</span></div>
+<div style="border:2px solid #111314;padding:6px"><b>dell-node</b><br><span style="font-weight:400">amd64 · heavy</span></div>
+<div style="border:2px solid #111314;padding:6px"><b>biggie-smalls</b><br><span style="font-weight:400">arm64 · compute</span></div>
+</div>
+</div>
+<div style="width:100%;margin-top:18px;background:#111314;color:#fdd4bd;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<p style="margin:0;text-align:center;font-family:'Poiret One',sans-serif;font-size:17px;letter-spacing:.2em;color:#afd472">THE WAY IN · ZERO OPEN PORTS</p>
+<div class="path">
+<div><b>Internet</b><small>you</small></div><i>›</i>
+<div><b>Cloudflare</b><small>DNS by OpenTofu</small></div><i>›</i>
+<div><b>Tunnel</b><small>cloudflared dials out</small></div><i>›</i>
+<div><b>Traefik</b><small>ingress</small></div><i>›</i>
+<div><b>Authentik</b><small>login, for 6 apps</small></div><i>›</i>
+<div style="border-color:#f37f94"><b>App</b><small>pod</small></div>
+</div>
+</div>
+</figure>
+
+<div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+<p style="margin:0;font-family:'Poiret One',sans-serif;font-size:19px;letter-spacing:.2em;text-align:center">THE REPO</p>
+<pre class="tree" aria-label="Repo folder tree">homelab-kubecraft/
+├── clusters/dev/          <span class="c"># what Flux reads first</span>
+│   ├── auth.yaml          <span class="c"># → infrastructure/auth</span>
+│   ├── infrastructure.yaml
+│   ├── monitoring.yaml    <span class="c"># controllers + configs</span>
+│   └── apps.yaml          <span class="c"># → apps/staging, waits for auth</span>
+├── apps/
+│   ├── base/              <span class="c"># one folder per app, as written</span>
+│   └── staging/           <span class="c"># patches + what Flux applies</span>
+├── infrastructure/
+│   ├── auth/              <span class="c"># Authentik</span>
+│   ├── controllers/       <span class="c"># Renovate, OpenTofu namespace</span>
+│   └── monitoring/        <span class="c"># kube-prometheus-stack + monitors</span>
+├── opentofu/              <span class="c"># Cloudflare DNS as code</span>
+├── docs/runbooks/         <span class="c"># 14 runbooks</span>
+├── .sops.yaml             <span class="c"># which age key locks secrets</span>
+└── renovate.json</pre>
+<a href="https://github.com/CravenCraven/homelab-kubecraft" style="align-self:center">Browse it on GitHub</a>
+</div>
+</div>
+<p style="margin: 0; text-align: center"><span style="background: #111314; color: #fdd4bd; padding: 4px 14px; font-family: 'Poiret One', sans-serif; letter-spacing: 0.1em; display:inline-block">NOTHING IS APPLIED BY HAND. EVERY BOX ABOVE IS A FOLDER IN THE REPO.</span></p>
+
+<article style="border:6px double #111314;padding:10px;margin-top:12px">
+<div style="border:2px solid #111314;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<span class="lbl">THE OTHER LAB ON THIS CLUSTER</span>
+<h3 style="margin:0;font-family:Limelight,serif;font-weight:400;font-size:34px;line-height:1.1">Laboratório Brasil</h3>
+<p style="margin:0;font-weight:400">A self-hosted Brazilian Portuguese learning platform, running on the same three nodes. Its repo, homelab-brasil, is where Flux is bootstrapped from, and it installs the CloudNativePG operator this lab uses. Course work and Brasil share the cluster but not the repo.</p>
+<p style="margin:0;display:flex;flex-wrap:wrap;gap:10px 20px"><a href="https://github.com/CravenCraven/homelab-brasil">homelab-brasil on GitHub</a><a href="/brasil/demo/">See the live demo</a></p>
+</div>
+<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:16px">
+<li style="border-bottom:1px solid #111314;padding-bottom:6px"><b>Tutor</b> <span style="font-weight:400">· Open WebUI + Ollama, three personas: carioca, corretor, drill</span></li>
+<li style="border-bottom:1px solid #111314;padding-bottom:6px"><b>Ollama</b> <span style="font-weight:400">· a local 7B model on CPU, measured 4.43 tok/s</span></li>
+<li style="border-bottom:1px solid #111314;padding-bottom:6px"><b>Música</b> <span style="font-weight:400">· Navidrome, public behind a login through Cloudflare Tunnel</span></li>
+<li style="border-bottom:1px solid #111314;padding-bottom:6px"><b>fsi-scraper</b> <span style="font-weight:400">· a weekly CronJob loading course material into corpus-db</span></li>
+<li><b>CI</b> <span style="font-weight:400">· GitHub Actions lints the YAML and builds the manifests on every push</span></li>
+</ul>
+</div>
+</article>
+</div>
+</section>
+
+<section id="projects" style="padding: 0 24px 64px">
+<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<h2 class="h2">CAPSTONES</h2>
+<p style="margin: 0; text-align: center; font-weight: 400">{meta.capstonesIntro}</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px">
+{capstones.map(c => (
+<article style="border: 6px double #111314; padding: 20px; display: flex; flex-direction: column; gap: 8px"><span style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap"><span style="font-family: 'Poiret One', sans-serif; letter-spacing: 0.14em; background: #f37f94; padding: 0 8px">{c.area}</span>{c.status === 'BUILDING NOW'
+  ? <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: #111314; color: #fdd4bd; padding: 2px 8px">{c.status}</span>
+  : <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; border: 1px solid #111314; padding: 1px 8px">{c.status}</span>}</span><h3 style="margin: 0; font-family: Limelight, serif; font-weight: 400; font-size: 26px">{c.title}</h3><p style="margin: 0; font-weight: 400">{c.text}</p></article>
+))}
+</div>
+</div>
+</section>
+
+<section id="broke" style="background: #111314; color: #fdd4bd; padding: 56px 24px; border-top: 6px double #f37f94; border-bottom: 6px double #f37f94">
+<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<h2 class="h2">THINGS THAT BROKE</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px">
+{incidents.map(x => (
+<article style="border: 2px solid #f37f94; padding: 18px; display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-family: 'Poiret One', sans-serif; font-size: 22px; letter-spacing: 0.04em">{x.title}</h3><p style="margin: 0; font-weight: 400"><b style="color: #afd472">Impact</b> {x.impact}</p><p style="margin: 0; font-weight: 400"><b style="color: #afd472">Cause</b> {x.cause}</p><p style="margin: 0; font-weight: 400"><b style="color: #afd472">Fix</b> {x.fix}</p><p style="margin: 0; font-weight: 400"><b style="color: #afd472">Lesson</b> {x.lesson}</p>{x.post && <a href={x.post} style="color: #fdd4bd">Read the post</a>}</article>
+))}
+</div>
+</div>
+</section>
+
+<section id="decisions" style="padding: 56px 24px">
+<div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<h2 class="h2">DECISIONS</h2>
+<p style="margin: 0; text-align: center; font-weight: 400">{meta.decisionsIntro}</p>
+<div style="border: 6px double #111314; padding: 6px 20px">
+{decisions.map(d => (
+<div class="adr" id={d.id.toLowerCase()}><span>{d.id}</span><span><b>{d.decision}</b>{d.flag && <Fragment> <span style="font-family: 'Poiret One', sans-serif; background: #f37f94; padding: 0 8px; letter-spacing: 0.1em">{d.flag}</span></Fragment>}<br><span class="w">{d.text}</span>{d.link && <Fragment><br><a class="src" href={d.link.url}>{d.link.label}</a></Fragment>}</span></div>
+))}
+</div>
+<p style="margin: 0; text-align: center"><a href={`${meta.repo}#design-decisions`}>More decisions in the repo</a></p>
+</div>
+</section>
+
+<section id="roadmap" style="padding: 0 24px 56px">
+<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<h2 class="h2">ROADMAP</h2>
+<p style="margin: 0; text-align: center">{done} of {items.length} done · {roadmap.length} goals · updated {meta.updated} &nbsp; <span class="d">DONE</span> <span class="n">NOW</span> <span class="x">NEXT</span></p>
+<div class="road" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px">
+{roadmap.map((g, gi) => (
+<div class="goal"><h3><span>{pad(gi + 1)} · {g.goal}</span><span>{g.items.filter(i => i.status === 'done').length}/{g.items.length}</span></h3><ul>{g.items.map(i => (
+<li><span class={tag[i.status as Status][0]}>{tag[i.status as Status][1]}</span>{i.post ? <a href={`/blog/${i.post}`}>{i.name}</a> : i.name}</li>
+))}</ul></div>
+))}
+</div>
+</div>
+</section>
+
+<section id="logs" style="background: #111314; color: #fdd4bd; padding: 56px 24px; border-top: 6px double #f37f94">
+<div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<h2 class="h2">BUILD LOGS</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 10px 32px">
+{posts.map(p => (
+<li><span style="font-family: 'Poiret One', sans-serif; color: #afd472">{logDate(p.data.date)}</span> · <a href={`/blog/${p.slug}`} style="color: #fdd4bd">{p.data.title}</a></li>
+))}
+</ul>
+</div>
+</section>
+
+<section id="hire" style="background: #f37f94; padding: 56px 24px; border-top: 6px double #111314">
+<div style="max-width: 920px; margin: 0 auto; border: 6px double #111314; padding: 10px; background: #fdd4bd">
+<div style="border: 2px solid #111314; padding: 0 24px 36px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center">
+<div class="fan-dark" aria-hidden="true" style="width: min(300px, 80%); aspect-ratio: 2 / 1; border-radius: 300px 300px 0 0; border: 2px solid #111314; border-top: none; margin-top: -2px; box-sizing: border-box"></div>
+<p style="margin: 0; font-family: 'Poiret One', sans-serif; font-size: 18px; letter-spacing: 0.2em">{meta.contact.name.toUpperCase()} · {meta.contact.role.toUpperCase()}</p>
+<h2 style="margin: 0; font-family: Limelight, serif; font-weight: 400; font-size: clamp(34px, 6vw, 60px); line-height: 1.05; letter-spacing: 0.03em">OPEN TO DEVOPS<br><span style="background: #111314; color: #fdd4bd; padding: 0 12px">+ SRE ROLES</span></h2>
+<div aria-hidden="true" style="display: flex; align-items: center; gap: 12px; width: min(420px, 100%)"><span style="flex: 1; border-top: 4px double #111314"></span><span style="width: 12px; height: 12px; background: #f37f94; transform: rotate(45deg)"></span><span style="width: 12px; height: 12px; background: #111314; transform: rotate(45deg)"></span><span style="width: 12px; height: 12px; background: #f37f94; transform: rotate(45deg)"></span><span style="flex: 1; border-top: 4px double #111314"></span></div>
+<p style="margin: 0; max-width: 620px; font-size: 20px">{meta.contact.line}</p>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px">
+<a class="btn" href={`mailto:${meta.contact.email}`} style="background: #111314; color: #fdd4bd">Email me</a>
+<a class="btn" href={meta.contact.linkedin} style="background: #f37f94; border: 2px solid #111314">LinkedIn</a>
+<a class="btn" href={meta.contact.github} style="border: 2px solid #111314">GitHub</a>
+{meta.contact.resume
+  ? <a class="btn" href={meta.contact.resume} style="border: 2px solid #111314">Résumé</a>
+  : <span class="btn" style="border: 2px dashed #111314">Résumé · coming soon</span>}
+</div>
+</div>
+</div>
+</section>
+
+<footer style="background: #111314; color: #fdd4bd; padding: 22px 24px; border-top: 6px double #f37f94">
+<div style="max-width: 900px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<p style="margin: 0; font-family: Limelight, serif; font-size: 22px">{meta.contact.name}</p>
+<p style="margin: 0; display: flex; flex-wrap: wrap; gap: 20px; font-family: 'Poiret One', sans-serif; font-size: 16px; letter-spacing: 0.14em"><a href="/" style="color: #fdd4bd">PROJECTPATTIE.COM</a><a href="/feed.xml" style="color: #fdd4bd">RSS</a><span style="font-family:'Josefin Sans',sans-serif;letter-spacing:0;font-size:14px;font-weight:400">© 2026 projectpattie</span></p>
+</div>
+</footer>
+
+</div>
+
+<script is:inline>
+(function(){var i=1,N=document.querySelectorAll('[data-slide]').length;function show(){document.querySelectorAll('[data-slide]').forEach(function(s){s.hidden=+s.dataset.slide!==i});document.querySelectorAll('[data-seg]').forEach(function(s){s.style.background=+s.dataset.seg<=i?'#111314':'transparent'});document.querySelectorAll('[data-go]').forEach(function(b){if(+b.dataset.go===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});document.querySelector('[data-num]').textContent=i}
+document.querySelector('[data-act=prev]').onclick=function(){i=Math.max(1,i-1);show()};document.querySelector('[data-act=next]').onclick=function(){i=Math.min(N,i+1);show()};
+document.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){i=+b.dataset.go;show()}});show()})();
+</script>
+</body>
+</html>

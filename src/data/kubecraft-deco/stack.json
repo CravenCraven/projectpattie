@@ -1,0 +1,92 @@
+[
+  {
+    "tool": "k3s",
+    "job": "Kubernetes distro",
+    "status": "done"
+  },
+  {
+    "tool": "Flux",
+    "job": "GitOps",
+    "status": "done"
+  },
+  {
+    "tool": "Helm + Kustomize",
+    "job": "Packaging",
+    "status": "done"
+  },
+  {
+    "tool": "SOPS + age",
+    "job": "Secrets",
+    "status": "done"
+  },
+  {
+    "tool": "Traefik",
+    "job": "Ingress",
+    "status": "done"
+  },
+  {
+    "tool": "Cloudflare Tunnel",
+    "job": "Exposure",
+    "status": "done"
+  },
+  {
+    "tool": "Authentik",
+    "job": "Single sign-on",
+    "status": "done"
+  },
+  {
+    "tool": "kube-prometheus-stack",
+    "job": "Metrics",
+    "status": "done"
+  },
+  {
+    "tool": "Uptime Kuma + ntfy",
+    "job": "Uptime checks, phone alerts",
+    "status": "done"
+  },
+  {
+    "tool": "local-path",
+    "job": "Storage",
+    "status": "done"
+  },
+  {
+    "tool": "CloudNativePG",
+    "job": "Databases",
+    "status": "done"
+  },
+  {
+    "tool": "Renovate",
+    "job": "Image updates",
+    "status": "done"
+  },
+  {
+    "tool": "OpenTofu",
+    "job": "DNS as code",
+    "status": "done"
+  },
+  {
+    "tool": "Grafana",
+    "job": "Dashboards",
+    "status": "now"
+  },
+  {
+    "tool": "cert-manager",
+    "job": "TLS certificates",
+    "status": "next"
+  },
+  {
+    "tool": "Loki + Alloy",
+    "job": "Logs",
+    "status": "next"
+  },
+  {
+    "tool": "Cilium",
+    "job": "Networking",
+    "status": "next"
+  },
+  {
+    "tool": "Terraform",
+    "job": "Cloud infrastructure as code",
+    "status": "next"
+  }
+]
