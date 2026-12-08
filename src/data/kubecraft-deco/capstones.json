@@ -1,0 +1,44 @@
+[
+  {
+    "area": "DEVOPS",
+    "status": "BUILDING NOW",
+    "title": "status-dashboard",
+    "text": "A status dashboard that lives on its own static site."
+  },
+  {
+    "area": "CI/CD",
+    "status": "UP NEXT",
+    "title": "GitHub Actions pipeline",
+    "text": "Test, build and scan the image, push it, then Flux deploys it. Nothing by hand."
+  },
+  {
+    "area": "OBSERVABILITY",
+    "status": "UP NEXT",
+    "title": "Logs, alerts + uptime targets",
+    "text": "Loki for logs, alert rules that ping my phone through ntfy, and an uptime goal for each app in Grafana."
+  },
+  {
+    "area": "DATABASES + CLOUD",
+    "status": "UP NEXT",
+    "title": "Brazilian football stats",
+    "text": "Teams from Rio, São Paulo, Minas Gerais, Bahia, Ceará and Pernambuco. Postgres on CloudNativePG with tested restores, plus an AWS RDS copy built with Terraform."
+  },
+  {
+    "area": "LINUX",
+    "status": "UP NEXT",
+    "title": "Ansible node setup",
+    "text": "Turn a fresh laptop into a ready k3s node: users, SSH hardening, firewall, updates."
+  },
+  {
+    "area": "SECURITY",
+    "status": "BUILDING NOW",
+    "title": "Wazuh SIEM",
+    "text": "Security monitoring that watches all three nodes."
+  },
+  {
+    "area": "AUTOMATION",
+    "status": "LATER",
+    "title": "n8n PR review bot",
+    "text": "AI review on my own pull requests, plus Renovate auto-merging safe updates."
+  }
+]
