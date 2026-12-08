@@ -1,0 +1,512 @@
+---
+title: "My Status Page Needed 21 Numbers. Finding Them Took Four Detours."
+description: "Before writing any code for my homelab status page, I wrote down every number it shows and tested where each one comes from. That one table found apps nobody was watching, a Grafana that only worked inside my house, a Prometheus with no memory, and a tunnel Prometheus couldn't see. Part 2: the data contract."
+tags: ["prometheus", "promql", "data-contract", "uptime-kuma", "cloudflare-tunnel", "persistent-volumes", "podmonitor", "flux", "homelab"]
+date: 2026-12-05
+category: devops
+homelab: kubecraft
+series: "Homelab Status Dashboard"
+seriesOrder: 2
+readTime: 17
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · December 5, 2026 · 17 min read</div>
+
+<h1 class="pp-title">My status page needed 21 numbers.<br/><em>Finding them took four detours.</em></h1>
+
+<p class="pp-subtitle">Before writing any code for my homelab status page, I wrote down every number it shows and tested where each one comes from. That one table found apps nobody was watching, a Grafana that only worked inside my house, a Prometheus with no memory, and a tunnel Prometheus couldn't see. Part 2: the data contract.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">prometheus</span>
+  <span class="pp-tag">promql</span>
+  <span class="pp-tag">data-contract</span>
+  <span class="pp-tag">uptime-kuma</span>
+  <span class="pp-tag">cloudflare-tunnel</span>
+  <span class="pp-tag">persistent-volumes</span>
+  <span class="pp-tag">podmonitor</span>
+  <span class="pp-tag">flux</span>
+  <span class="pp-tag">homelab</span>
+</div>
+
+In [Part 1](/blog/prometheus-was-running-why-wasnt-it-watching-anything) I finally got Prometheus watching my apps. So the next step should've been the fun part: write the backend, put real numbers on the page.
+
+I didn't. I made a table first.
+
+December 3 was my first day ever writing PromQL, and I knew if I tried to learn PromQL and FastAPI at the same time, I'd never figure out which one was broken. So every number on the page got a row, and every row got a query I tested by hand before I wrote a single line of code.
+
+That table turned into three days. Half of it was detours, and every one started the same way: I'd go to test a row, and the row would show me something in my cluster that wasn't ready.
+
+## So what's a data contract?
+
+It's a fancy name for a markdown file. Mine lives at `docs/data-contract.md` in the status page repo.
+
+Every number on the page gets one row. Every row has five boxes:
+
+- **Name on the page.** The name, written exactly the way the page writes it. "Cluster CPU", not "cpu usage".
+- **What it means.** One plain sentence. "How busy all the CPUs in the cluster were over the last 5 minutes."
+- **Source.** Where the number comes from: Prometheus, the Kubernetes API, something I write by hand, or the app itself.
+- **Query or API call.** The exact query that gets the number. Not a guess, the real thing.
+- **Tested?** `Yes`, but only after I ran that query and it gave me the number I expected.
+
+```markdown
+| Name on the page | What it means | Source | Query or API call | Tested? |
+|---|---|---|---|---|
+```
+
+The backend gets built straight from it. One row turns into one query in the code. If a number isn't in the table, it doesn't get built. If a query isn't tested, I don't actually know if it works.
+
+Here's what mine looked like at the start. Every number on the page, names only. Everything else was empty, and every box had to be earned.
+
+<img class="pp-figure" style={{width: "100%", height: "auto", borderRadius: "8px"}} src="/images/my-status-page-needed-21-numbers/data-contract-before.png" alt="The data contract before anything was filled in: 21 rows, one for every live number on the status page, with only the Name on the page column filled in. What it means, Source, Query or API call, and Tested are empty." />
+
+The names came first (step 1). Then a source for every row (step 2). Then a tested query for every Prometheus row (step 3). The Kubernetes API rows stay empty until the backend exists, because those aren't queries you can try in Prometheus.
+
+And here's the whole thing at the end, in one picture. The pink boxes are the four things I had to plug in before the queries would work. That's what this post is really about.
+
+<img class="pp-figure" style={{width: "100%", height: "auto", borderRadius: "8px"}} src="/images/my-status-page-needed-21-numbers/data-contract-diagram.png" alt="The data contract. 21 numbers on the page come from four sources: Prometheus (8 rows), the Kubernetes API (9), by hand (3) and the app (1). Prometheus is fed by node-exporter, kube-state-metrics and the CloudNativePG PodMonitors, which were already there, and by Uptime Kuma, cloudflared and Prometheus's own storage, which had to be plugged in first." />
+
+## How to set one up yourself
+
+This is what I did, in order. If you're building anything that shows numbers, I'd steal it.
+
+1. **Make the file** with that five-box header.
+2. **Go through your mockup top to bottom.** Every number or status that changes gets a row. Only fill in the name for now, and write it the way the page writes it.
+3. **Pick a source for every row.** One rule does most of the work: if the number covers a stretch of time, it's Prometheus. If it's true right now, it's the Kubernetes API. If you type it yourself, it's by hand.
+4. **For every Prometheus row, build the query one piece at a time** in the Prometheus Query box. Press Enter after every piece and count the rows. When the last piece gives you the number you expect, paste it in and write `Yes`.
+5. **When you can't write a query, that's a gap, not a dead end.** Something isn't being collected yet. Plug it in, then come back.
+6. **Leave the Kubernetes API rows for the backend.** They don't get tested in the Query box.
+7. **Push every couple of rows.**
+
+Three markdown traps I hit, so you don't: every row needs all five boxes or GitHub drops it from the table. No empty lines inside the table, or GitHub ends the table right there. And any `|` inside a query has to be written `\|`, or GitHub splits your query across boxes. That last one got me three times.
+
+## Before you start
+
+- Prometheus already collecting your stuff (that's [Part 1](/blog/prometheus-was-running-why-wasnt-it-watching-anything))
+- A mockup of your page
+- Prometheus open in a browser:
+
+```bash
+kubectl -n monitoring port-forward svc/prometheus-operated 9090
+```
+
+Then localhost:9090, Query tab. Leave that terminal tab open. When the Prometheus pod gets replaced, the port-forward dies and you just run it again. Mine died three times this week.
+
+One more thing, because it got me twice: there are three places I type things, and they don't mix. Commands go in the terminal. PromQL goes in the Query box. YAML goes in nvim. I pasted a PromQL query into my terminal and got `command not found`. I typed a file path with no command in front and got `Permission denied`, because bash tried to run my YAML file like a program.
+
+## Step 1: write down every number
+
+I opened my mockup next to the file and went top to bottom.
+
+My first try had the mockup's numbers in it. `Nodes Ready 3/3`. `Cluster CPU 18%`. Those are made up. They're placeholders in a design. Names only.
+
+Then I made basically every markdown table mistake you can make. A row with no bars. Six empty lines in the middle (I deleted them from the bottom up so the line numbers above didn't move). "Cluster CPU" twice, because I added a row for the CPU chart on the Grafana card and didn't give it its own name. It's `Grafana CPU chart` now.
+
+Two of my rows didn't even have a home on the mockup yet: Pod Restarts and Cloudflare Tunnel. I kept them, and they became tiles. 21 rows.
+
+## Step 2: Kubernetes or Prometheus?
+
+This was the part I needed spelled out the most. Every row needs a source, and there are four:
+
+- **Prometheus.** It's been collecting numbers every few seconds and keeps the history.
+- **The Kubernetes API.** It knows what's true about your cluster *right now*: which nodes are ready, which pods are running, when a job last ran.
+- **By hand.** Facts I write down myself, like my security checklist.
+- **The app.** Only for the "Updated" time, because only the page knows when it last fetched.
+
+The rule that made it click: **if a number covers a stretch of time, it's Prometheus.** The Kubernetes API has no history.
+
+The row that taught me that was Pod Restarts. I picked Kubernetes API, because restarts are a Kubernetes thing, right? But the tile says 24h. The API only knows a pod's total restarts since it started. Prometheus keeps history, so Prometheus is the one that can say "in the last 24 hours."
+
+Here's how I decide now. Ask these in order. The first yes is your source.
+
+<img class="pp-figure" style={{width: "100%", height: "auto", borderRadius: "8px"}} src="/images/my-status-page-needed-21-numbers/kubernetes-or-prometheus.png" alt="Five questions in order. 1: Do I write it down myself? Then by hand. 2: Is it the time the page last fetched? Then the app. 3: Does it cover a stretch of time? Then Prometheus. 4: Is it a measurement Kubernetes doesn't keep, like memory or tunnel connections? Then Prometheus. 5: Is it a fact about a Kubernetes object right now? Then the Kubernetes API. Tie-breaker: if a monitor already collects it, use Prometheus." />
+
+1. **Do I write it down myself?** By hand. Inbound ports, the security checklist, the app list.
+2. **Is it the time the page last fetched?** The app.
+3. **Does it cover a stretch of time?** Last 24 hours, 7 days, 90 days, a chart over a day, anything with `rate`. Prometheus. That's CPU, restarts, uptime, the 7-day numbers and the chart.
+4. **Is it a measurement Kubernetes doesn't keep?** Memory in use, tunnel connections. Kubernetes knows a pod is running, not how busy it is or whether it's connected to Cloudflare. Prometheus, and something has to be collecting it.
+5. **Is it a fact about a Kubernetes object, right now?** Nodes ready, pods running, job status, app health. The Kubernetes API.
+
+One tie-breaker: my Postgres row could've come from either. I went with Prometheus, because my Part 1 PodMonitors already collect it, and that way the backend's read-only account never needs access to database resources.
+
+Most of mine were right the first time. Seven weren't.
+
+## Step 3: my first day writing PromQL
+
+What worked for me: build the query one piece at a time, press Enter after every piece, and count the rows. If the count jumps or drops in a way I don't expect, I know exactly which piece did it.
+
+### How I find the right metric
+
+Before you can build a query, you need the metric's name. Here's what I do now:
+
+1. **Type the start of a name and don't press Enter.** Prometheus lists every metric that starts with it. The start tells you where it comes from: `node_` is your machines' hardware, `kube_` is what Kubernetes knows, `monitor_` is Uptime Kuma, `cloudflared_` is cloudflared, and `prometheus_` is Prometheus talking about itself. For memory I typed `node_memory_Mem` and let it show me the rest.
+2. **Read the name like a sentence.** `node_memory_MemAvailable_bytes` is memory, available, in bytes. Names ending in `_total` are usually running totals that only go up.
+3. **Run just the name and read the labels.** Labels like `mode`, `namespace` or `job` are what you filter on. And count the rows. 24 rows for CPU was one per core. 21 rows for `monitor_uptime_ratio` turned out to be 7 monitors times 3 time windows.
+4. **If typing shows nothing, ask for every name one target sends:**
+
+```
+count by (__name__)({job="monitoring/cloudflared"})
+```
+
+`__name__` is the hidden label that holds each metric's name, so this gives one row per name. Filter by `job`, not `namespace`. Namespace also catches what other tools say about that namespace. That got me 139 rows of noise before `job` got me 88 real ones.
+
+5. **Check the docs for the one you picked.** I want its description and whether it's a running total or a reading of right now. Cloudflare's Tunnel metrics page and Uptime Kuma's docs are where my two weird ones got explained.
+6. **Odometer or fuel gauge?** Running totals only go up, like a car's odometer, and need `rate` or `increase` to mean anything. Readings of right now, like free memory, are a fuel gauge. Use them as they are.
+
+### The thing I didn't get: functions are envelopes
+
+Everything a function works on goes *inside* its parentheses. Envelopes go inside envelopes, and the inside one runs first.
+
+I did not get this at first. My first CPU try was:
+
+```
+node_cpu_seconds_total{mode="idle"}rate()[5m]
+```
+
+I stuck `rate` on the end like a sticker. Then I tried `rate(...)(avg)`. Then for restarts I wrote `increase sum ((...))`. Same mistake three times. Once it was explained as envelopes, it stopped.
+
+### Cluster CPU
+
+```
+1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))
+```
+
+Idle time only: 24 rows, one per CPU core across my three laptops. `rate` over 5 minutes: still 24, each about 0.90. `avg`: one row, 0.897. Then `1 -` flips idle into busy: **0.103**. About 10%.
+
+The way I think about it: a CPU is always either working or sitting idle. Prometheus counts the idle time, so busy is 1 minus idle. Like a workday. If you sat around for 90% of it, you were busy for 10%.
+
+### Cluster Memory
+
+```
+1 - sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes)
+```
+
+Free per laptop was 57%, 81% and 78%. Across the cluster, **25% in use**.
+
+I asked why this one is `sum` and not `avg`. My laptops have different amounts of memory. Average three percentages and a small laptop counts the same as a big one. Add up all the free and all the total first, and you get the real number.
+
+No `rate` either. Memory is a fuel gauge, a reading of right now. `rate` is for odometers, totals that only ever go up.
+
+### Pod Restarts
+
+```
+sum(increase(kube_pod_container_status_restarts_total[24h]))
+```
+
+74 rows, then 196 after `increase`, which surprised me. More rows, not fewer. It also counts containers that ran sometime in the last 24 hours and are gone now. Then `sum`: **6**.
+
+I tried to put `1 -` on this one because CPU had it. Nope. `1 -` flips a share. Restarts is a plain count.
+
+### The Grafana chart
+
+This one confused me, so I asked. My last query was the restarts one, so I started from that. But every row has its own query, and this row asks the same question as the CPU tile: how busy is the cluster? The tile shows right now. The chart shows the day. Same query.
+
+Graph tab, range box from `1h` to `1d`. The line stayed between **5% and 10.5%** all day.
+
+Then I asked why the query says 5 minutes if the chart is 24 hours. Two time windows, two jobs. The `[5m]` inside the query smooths each point on the line. The `1d` box decides how much of the day you see.
+
+### Postgres
+
+```
+sum(up{namespace=~"applications|scorecard|wallabag|brasil"})
+```
+
+`up` is a doorbell. Prometheus knocks on every target. Someone answered: 1. Nobody: 0. Four databases, four rows, all 1. Sum: **4**. And it only works because of the PodMonitors I built in Part 1.
+
+## Detour 1: only 2 of my apps had uptime monitors
+
+For uptime I picked Uptime Kuma over Prometheus's `up`. Uptime Kuma is like a shopper trying every store's front door every minute, the way a real visitor would. `up` is a delivery driver who only goes to stores with a back door for metrics, and most of my apps don't have one.
+
+I typed `monitor_` and found `monitor_uptime_ratio`. 21 rows. Its windows are `1d`, `30d` and `365d`. No 7d. And 21 rows over 3 windows is 7 monitors.
+
+Seven. Three laptops, the k3s API, Authentik, pgAdmin and Jellyfin. Two of my apps.
+
+Before adding anything, I wanted to look at Uptime Kuma myself. So I opened it next to my Homepage, which lists 17 apps. 14 had no monitor at all.
+
+Then I found out my mockup had two lists of 13 apps, one on the app cards and one in the Services section, and they didn't match. I decided the Services list matches the cards, and only the apps on the page get monitored for now.
+
+Adding a monitor is quick once you know only three fields matter: type (HTTP(s)), name, URL. Everything else is already filled in. A check every 60 seconds, and any 200-299 answer counts as up. I added 11. Nine went green right away.
+
+Mealie came back **404**. Extra character in my URL. A 404 means the server answered but there's nothing at that exact address. The app's fine. The path is wrong.
+
+Grafana came back `self-signed certificate`.
+
+## Detour 2: Grafana only worked inside my house
+
+I thought it was Authentik. It wasn't. Authentik would land you on a login page. A certificate error happens before any page loads at all.
+
+```bash
+dig +short grafana.projectpattie.com
+dig +short mealie.projectpattie.com
+```
+
+Mealie pointed at Cloudflare. Grafana pointed at `10.0.0.106`, my control plane's private home address. Then I asked Cloudflare's DNS directly, skipping my Mac:
+
+```bash
+dig +short grafana.projectpattie.com @1.1.1.1
+```
+
+Still `10.0.0.106`. So the record was in Cloudflare itself. Anyone outside my house was being sent to an address that only works inside it. I never set that up on purpose. It was a leftover A record.
+
+That had to change anyway, because Phase 7 is a public Grafana dashboard.
+
+Traefik already knew about Grafana, so it just needed a tunnel route like my other apps. I went to add one in the Cloudflare dashboard and the Add route button was grayed out, with a banner: this tunnel is locally managed, routes come from a config file. (Also, Tunnels lives under Networking now, not inside Zero Trust. Took me a minute.)
+
+So where's the file? My favorite trick from this week: search the repo for something you know is in it.
+
+```bash
+grep -rn "mealie.projectpattie.com" ~/Developer/homelab-kubecraft
+```
+
+There it was, `apps/base/cloudflared/configmap.yaml`.
+
+```yaml
+    - hostname: grafana.projectpattie.com
+      service: http://traefik.kube-system.svc.cluster.local:80
+```
+
+New routes go above the `http_status:404` catch-all at the bottom.
+
+What went wrong: the line I pasted only had the URL, no `service: ` in front. By the time I caught it in `git diff`, three routes were broken. Now I check the whole line before I paste it. Then my push got rejected with `fetch first`, because GitHub had commits my Mac didn't:
+
+```bash
+git pull --rebase
+git push
+```
+
+That sets your commit aside, pulls GitHub's down, and puts yours back on top. No merge commit.
+
+Then two things I didn't know:
+
+- **A locally managed tunnel doesn't make DNS records for you.** I deleted the A record and added a CNAME by hand: `grafana` pointing at `<tunnel ID>.cfargotunnel.com`, orange cloud on.
+- **cloudflared doesn't reload its config on its own.** My browser got a 404, because cloudflared fell through to the catch-all. Flux had applied the file. cloudflared just hadn't read it.
+
+```bash
+kubectl -n cloudflared rollout restart deployment cloudflared
+```
+
+New pods, new config. Uptime Kuma: **200 OK** at 18:26:29.
+
+## Back to uptime: the number that was bigger than 100%
+
+With no 7d ratio, I went to `monitor_status`, each monitor's latest check, and averaged it myself:
+
+```
+avg_over_time(monitor_status[7d])
+```
+
+dell-node came back **1.00036**.
+
+An up percentage above 100% doesn't exist. So `monitor_status` isn't a plain 0 or 1. Uptime Kuma's API docs confirmed it's a code: 0 down, 1 up, 2 pending, 3 maintenance. dell-node had one pending check, the orange bar I'd noticed in Uptime Kuma, and that 2 pulled its average over 1.
+
+I decided pending and maintenance don't count either way. Only ups and downs:
+
+```
+avg_over_time((monitor_status{monitor_type="http", monitor_name!~"Authentik|pgAdmin"} < 2)[7d:1m])
+```
+
+`< 2` keeps a reading only while it's 0 or 1. `[7d:1m]` means go back 7 days and work it out once a minute. The filter keeps the web checks and drops the two that aren't apps on my page.
+
+That got me 12 apps. Plus one ghost: Mealie, twice. Fixing its URL changed a label, so Prometheus kept the old broken row and started a new one.
+
+My two mistakes on this one: I put `[7d:1m]` right after `< 2` with nothing grouping it, and Prometheus stuck the window on the number 2 and complained about a **scalar**, a single number. The filter needed its own parentheses. And I typed `Authentik|pgAdmin` by itself, with no label, no operator, no quotes. That's when I finally got that every condition has three parts: the label, the operator, and the value in quotes.
+
+## Detour 3: Prometheus had no memory
+
+For the uptime pill in the header I wanted 90 days. Quick check:
+
+```bash
+kubectl -n monitoring get prometheus -o jsonpath='{.items[0].spec.retention}'
+```
+
+`10d`. Okay, raise it. But first:
+
+```bash
+kubectl -n monitoring get pvc
+```
+
+`No resources found.`
+
+Prometheus had no persistent volume. Its whole history lived in a folder that disappears with the pod. Every restart, every node reboot, every time Renovate bumps the chart: gone. Raising retention would've done nothing. Even my 7-day numbers only went back to the last restart. And nothing told me. Grafana had graphs. It looked fine.
+
+### How big?
+
+My only storage is `local-path`. That means the volume is a folder on one laptop's own disk, it gets made on whichever laptop Prometheus lands on first, and it can't be grown later. So I had to pick the laptop and the size up front.
+
+Three queries:
+
+```
+node_filesystem_avail_bytes{mountpoint="/"}
+prometheus_tsdb_storage_blocks_bytes
+(time() - prometheus_tsdb_lowest_timestamp_seconds) / 86400
+```
+
+Free disk per laptop: about 388, 455 and 385 GB. Prometheus's history: **5.1 GB**. How many days that covered: **10.8**. So about 0.47 GB a day, times 90, is about **43 GB**.
+
+I went with biggie-smalls. Dell has the most room today, but it's going to hold my Brasil music library and keep growing. 80 GB, about double the estimate. A 70 GB cap, because as far as I know local-path doesn't enforce the 80, so Prometheus's own cap is what keeps the disk from filling. And 90 days.
+
+I also asked whether my Brasil stuff could be its own cluster on the Dell. Yes, but a laptop can only be in one cluster at a time. The smaller option is pinning, telling Kubernetes which laptop an app runs on. Which is exactly what I was about to do for Prometheus.
+
+Then I stopped for the night. I wanted to start this part fresh.
+
+### Four settings
+
+All under `prometheusSpec:` in my kube-prometheus-stack `release.yaml`, lined up with the two lines from Part 1. Before I typed anything I asked what these even go under, because I didn't know. `prometheusSpec:` is the settings for the Prometheus server itself, and all four of these are about the server.
+
+```yaml
+retention: 90d
+retentionSize: 70GB
+nodeSelector:
+  kubernetes.io/hostname: biggie-smalls
+storageSpec:
+  volumeClaimTemplate:
+    spec:
+      storageClassName: local-path
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: 80Gi
+```
+
+I wrote them one line at a time and checked each with `git diff`. The thing that saved me: **a red block at the end of a line in `git diff` is a leftover space.** I had two.
+
+`retentionSize` I wrote myself from three hints, first try. The `nodeSelector` took three. First I put the label on the same line as `nodeSelector:`, which YAML reads as plain text. Then nvim auto-indented the next line and my typed spaces stacked on top. 14 spaces instead of 8.
+
+What finally worked was lining it up by letter. The `k` in `kubernetes.io` sits under the `d` in `nodeSelector`. Pick a letter that only shows up once in the word, though. "Under the c" in `accessModes` doesn't work. There are two.
+
+I pushed all four together on purpose. Flux applies whatever you push. The node pin without the storage would've moved Prometheus and restarted it for nothing.
+
+### Did it work?
+
+The volume check right after the push said nothing. Too soon.
+
+`flux get helmreleases` said `92.0.0`. That's the chart version, not my commit, so it can't tell you anything about your push. This can:
+
+```bash
+kubectl -n monitoring get prometheus -o jsonpath='{.items[0].spec.retention}'
+```
+
+`90d`. Flux had it. Then the volume: **Bound, 80Gi**. The pod: **2/2 Running on biggie-smalls**.
+
+Last, the age of the oldest data: **0.002 days**. About three minutes. History started over on the new drive, and Mealie's ghost row went with it. My 90 days count from December 5.
+
+After that the uptime pill was easy. Same query, `[90d:1m]`, wrapped in `avg( )`. I couldn't figure out where the `avg` went. Front of the query, plus one more `)` at the very end. 12 rows of 1 became one row: **1**. 100%.
+
+## Detour 4: Prometheus couldn't see the tunnel
+
+Last row. The Cloudflare Tunnel tile. I thought it'd be quick. It wasn't.
+
+cloudflared already opens metrics on port 2000. But a PodMonitor finds its door by **name**, not number, and my cloudflared pod had no named ports.
+
+```bash
+kubectl -n cloudflared get deployment cloudflared -o yaml | grep -A5 ports
+```
+
+Nothing came back. Not an error, just nothing. The door was open. It just didn't have a sign on it.
+
+Three lines in the deployment, under `image:`:
+
+```yaml
+        ports:
+        - name: metrics
+          containerPort: 2000
+```
+
+I'd been doing YAML one line at a time, saving and diffing after every single one, and it was slow. So I did these three together. Clean on the first try.
+
+### I got ahead of Flux
+
+I pushed, ran `rollout status`, saw "successfully rolled out" and thought I was done. The port still wasn't there. "Successfully rolled out" was talking about the *old* pods. Flux hadn't pulled my commit yet.
+
+This is the trick now:
+
+```bash
+git log -1 --oneline
+flux get kustomizations
+```
+
+If your commit ID matches the REVISION column, Flux has it. If not, wait. Mine matched, I checked again, and there it was: port 2000, named `metrics`.
+
+### The PodMonitor
+
+I copied my Traefik PodMonitor from Part 1 and changed three things: name, namespace, label.
+
+The label is where I really got stuck. The pods are labeled `app=cloudflared`. So I changed the value and left the name: `app.kubernetes.io/name: cloudflared`. Wrong. Then I swapped one word: `app.cloudflared.io/name: cloudflared`. Also wrong. A label has a name *and* a value, and both have to match. It's just `app: cloudflared`.
+
+The nvim fix, because I'll need it again: `^` to the first letter, `3l` three to the right, `dt:` deletes up to the colon.
+
+Then it needed listing in two packing lists so Flux would find it. The path I used for one of them had `infrastructure/monitoring` in it twice, and nvim opened a blank file. If nvim opens blank when you expected something, the path is wrong. `:q!` and fix it. Flux was slow, so:
+
+```bash
+flux reconcile kustomization monitoring-configs --with-source
+```
+
+Pull and apply right now instead of waiting.
+
+### Finding the right metric
+
+Typing `cloudflared_` in the Query box showed nothing. So I asked for every metric name instead, and it took four tries. Filtering by namespace caught kube-state-metrics rows. Leaving those out caught 139 kubelet rows. Then I ran a query with `JOB` in it, not realizing `JOB` was a placeholder for the real value. Zero rows.
+
+What finally worked was the PodMonitor's own `job` label:
+
+```
+count by (__name__)({job="monitoring/cloudflared"})
+```
+
+**88 metrics**, all cloudflared's. If you only remember one trick from this post, make it this one: filter by `job` to see only what one monitor collects.
+
+My first pick was `cloudflared_tunnel_server_locations`. Wrong one, that's which data centers. The right one had "connections" in the name: `cloudflared_tunnel_ha_connections`. 2 rows, one per pod, **4 each**. Each cloudflared pod keeps four connections open, so if one drops, the others hold the tunnel up.
+
+My mockup said "4/4". But I have two pods. Add them up and it's 8. Take the weakest pod and it's 4.
+
+I picked the sum. If a whole pod dies, its row just disappears. `min` would still say 4/4, because the pod that's left is fine. The sum drops to 4/8, and that's the truth.
+
+```
+sum(cloudflared_tunnel_ha_connections)
+```
+
+**8.** Last Prometheus row. Done.
+
+## How I checked it worked
+
+Every Prometheus row has a query I ran myself, with the real number:
+
+| Row | What came back |
+|---|---|
+| Cluster CPU | 0.103 |
+| Cluster Memory | 0.25 |
+| Pod Restarts | 6 |
+| Grafana CPU chart | 0.05 to 0.105 over a day |
+| Postgres clusters up | 4 |
+| Service 7-day availability | 12 apps |
+| Uptime | 1 |
+| Cloudflare Tunnel | 8 |
+
+And Prometheus keeps its history now. If this ever drops back near zero, the volume isn't working:
+
+```
+(time() - prometheus_tsdb_lowest_timestamp_seconds) / 86400
+```
+
+## What I learned
+
+- **Writing it down first is what found the gaps.** I thought I was making a list. The list found 14 apps with no monitor, a Grafana that only worked at home, a Prometheus that forgot everything on restart, and a tunnel nobody was watching. None of that would've shown up until the page was live and the numbers were wrong.
+- **Count the rows.** Building a query one piece at a time and counting what comes back is how I went from zero PromQL to eight tested queries. It's also how I caught a status code pretending to be a percentage.
+- **"Done" isn't done until you check where it landed.** `rollout status` said success on the old pods. `flux get helmreleases` showed a version that never changes. Grafana had graphs while Prometheus had no storage. Every time, the fix was checking the thing itself.
+- **Ask.** A lot of what clicked this week clicked because I stopped and asked. Why `sum` and not `avg`? Why 5 minutes if the chart is a day? What does this line even go under?
+
+## What I'd do next
+
+- Phase 3: the FastAPI backend. Every Prometheus query is ready to paste. The Kubernetes API rows get their calls there, through a read-only ServiceAccount.
+- Change the tunnel tile on my mockup from 4/4 to 8/8.
+
+## Links
+
+- Part 1: [Prometheus Was Running. Why Wasn't It Watching Anything?](/blog/prometheus-was-running-why-wasnt-it-watching-anything)
+- Repo: [CravenCraven/status-dashboard](https://github.com/CravenCraven/status-dashboard), `docs/data-contract.md`
+- Repo: [CravenCraven/homelab-kubecraft](https://github.com/CravenCraven/homelab-kubecraft)
+- Runbook: `docs/runbooks/status-dashboard-data-contract.md` in homelab-kubecraft
+- [Kubernetes API reference, Pod v1](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/), ContainerPort
+- [Cloudflare Tunnel metrics](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/monitor-tunnels/metrics/), Available metrics
+- [Uptime Kuma API keys and metrics](https://github.com/louislam/uptime-kuma/wiki/Internal-API)
