@@ -1,6 +1,6 @@
 {
   "source": "Brasil Roadmap Tracker (Google Sheet), Modules tab",
-  "updated": "2026-11-28",
+  "updated": "2026-12-15",
   "phases": [
     {
       "key": "Phase 0",
@@ -527,6 +527,11 @@
         {
           "id": "P6-11",
           "name": "First real corpus run, verify segment counts by kind",
+          "status": "Not started"
+        },
+        {
+          "id": "P6-12",
+          "name": "UW-Madison dialogues from EPUB: Português para principiantes, dialogue text plus audio",
           "status": "Not started"
         }
       ]
