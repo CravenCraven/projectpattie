@@ -1,6 +1,6 @@
 {
   "source": "Brasil Roadmap Tracker (Google Sheet), Modules tab",
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "phases": [
     {
       "key": "Phase 0",
@@ -127,7 +127,7 @@
         {
           "id": "P1-04",
           "name": "Close ENABLE_SIGNUP on Open WebUI",
-          "status": "Not started"
+          "status": "Done"
         },
         {
           "id": "P1-05",
@@ -532,12 +532,12 @@
         {
           "id": "P6-12",
           "name": "UW-Madison dialogues from EPUB: Português para principiantes, dialogue text plus audio",
-          "status": "Not started"
+          "status": "Done"
         },
         {
           "id": "P6-13",
-          "name": "UW-Madison lições from EPUB: Português para principiantes, grammar, vocabulary and exercises (30 lessons)",
-          "status": "Not started"
+          "name": "UW-Madison lições from EPUB: Português para principiantes, grammar and vocabulary (30 lessons)",
+          "status": "Done"
         },
         {
           "id": "P6-14",
@@ -552,6 +552,16 @@
         {
           "id": "P6-16",
           "name": "UW-Madison word audio from EPUB: Português para principiantes, single-word clips matched to the vocabulary",
+          "status": "Not started"
+        },
+        {
+          "id": "P6-17",
+          "name": "General loader: any book in the shared segment shape into corpus-db (Português para principiantes first)",
+          "status": "Not started"
+        },
+        {
+          "id": "P6-18",
+          "name": "UW-Madison exercises from EPUB: Português para principiantes, lição exercises (30 lessons)",
           "status": "Not started"
         }
       ]
