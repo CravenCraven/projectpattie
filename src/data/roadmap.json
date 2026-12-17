@@ -244,7 +244,7 @@
         {
           "id": "P2-03",
           "name": "Migration: segments and segment_audio tables",
-          "status": "Open"
+          "status": "Done"
         },
         {
           "id": "P2-04",
@@ -557,7 +557,7 @@
         {
           "id": "P6-17",
           "name": "General loader: any book in the shared segment shape into corpus-db (Português para principiantes first)",
-          "status": "Not started"
+          "status": "Done"
         },
         {
           "id": "P6-18",
