@@ -1,6 +1,6 @@
 {
   "source": "Brasil Roadmap Tracker (Google Sheet), Modules tab",
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "phases": [
     {
       "key": "Phase 0",
@@ -574,7 +574,7 @@
         {
           "id": "P7-01",
           "name": "Card model: which segment kinds become cards",
-          "status": "Not started"
+          "status": "Done"
         },
         {
           "id": "P7-02",
