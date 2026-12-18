@@ -421,3 +421,9 @@ draft: false
 <h2 class="pp-h2" id="checklist">Final checklist: is the pipeline actually working</h2>
 
 <div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`# 1. The right Python, in the venv\npython --version\n#    -> 3.11 or newer\n\n# 2. Lint and tests\nruff check . && pytest -q\n\n# 3. Local Postgres is up and has the tables\ndocker compose up -d\ndocker compose exec -T db psql -U postgres -d corpus < db/schema.sql\n\n# 4. Download, twice. The second run should say "have", not "got".\nfsi-scraper fetch --kind pdf --cache .cache\n\n# 5. Parse. Every lesson should have dialog.\nfsi-scraper parse > /dev/null\n#    -> 30 lessons, 351 dialog lines\n\n# 6. Load, twice. The counts should not move.\nfsi-scraper load --cache .cache\n\n# 7. Export, twice. git diff should only show real data changes.\nfsi-scraper export --out corpus-sample.json`}</pre></div></div>
+
+<h2 class="pp-h2" id="links">Links</h2>
+
+<ul>
+  <li>Repo: <a href="https://github.com/CravenCraven/homelab-brasil">CravenCraven/homelab-brasil</a></li>
+</ul>

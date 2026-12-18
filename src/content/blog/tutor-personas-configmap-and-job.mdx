@@ -220,3 +220,7 @@ git commit -m "feat(tutor): add Job to create personas in Ollama"
 There's a catch before Flux can take this. Kubernetes won't let you change a Job once it exists. So when I edit a Modelfile later, the hash changes, the Job's volume changes, and the apply fails. I need to solve that first.
 
 Then piece 3: add the `tutor` folder to my Brasil kustomization, merge the branch, and let Flux put it on the cluster. And then, finally, I get to type "oi" to carioca.
+
+## Links
+
+- Repo: [CravenCraven/homelab-brasil](https://github.com/CravenCraven/homelab-brasil)

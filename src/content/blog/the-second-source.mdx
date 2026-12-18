@@ -358,3 +358,9 @@ draft: false
 <div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`# 1. Rules and the right address\ncurl -s https://<site>/robots.txt\ncurl -sI https://<site>/<course>/ | head -1\n#    -> 200, not 403. Try the project's other address before anything else.\n\n# 2. Map the site from one saved page\ncurl -s https://<site>/<course>/ -o .cache/index.html\ngrep -o 'href=["'"'"'][^"'"'"']*' .cache/index.html | sort -u\n\n# 3. Discover. The count of files should match the count of units.\nfsi-scraper discover --course <course> --cache .cache\n\n# 4. Before writing a parser, look for facts in the file: fonts, colors, position\n# 5. Parse, then let the data point at problems (length check)\nfsi-scraper parse --course <course> > /dev/null\n\n# 6. Tests from real lines that broke something\npytest -q\n\n# 7. Load into a fresh database, then count by course\nfsi-scraper load --course <course> --cache .cache`}</pre></div></div>
 
 <p>Next is block 8. Everything here moves onto the cluster, and the schema file stops being enough.</p>
+
+<h2 class="pp-h2" id="links">Links</h2>
+
+<ul>
+  <li>Repo: <a href="https://github.com/CravenCraven/homelab-brasil">CravenCraven/homelab-brasil</a></li>
+</ul>

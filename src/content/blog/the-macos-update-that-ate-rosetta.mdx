@@ -99,3 +99,9 @@ draft: false
 <div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`# 1. Is Rosetta running (only matters while Intel tools remain)\n/usr/bin/pgrep oahd || echo "Rosetta not running"\n\n# 2. Your main tools are native\nfile $(which git) $(which node) $(which kubectl)\n#    -> arm64 or universal, not x86_64 only\n\n# 3. The Apple Silicon Homebrew comes first\nwhich brew\n#    -> /opt/homebrew/bin/brew\n\n# 4. Nothing Intel-only left in the old location\nfor f in /usr/local/bin/*; do file "$f" | grep -q x86_64 && echo "$f"; done\n#    -> no output`}</pre></div></div>
 
 <p>When that last command prints nothing, Rosetta can leave whenever it wants.</p>
+
+<h2 class="pp-h2" id="links">Links</h2>
+
+<ul>
+  <li>Repo: <a href="https://github.com/CravenCraven/homelab-brasil">CravenCraven/homelab-brasil</a></li>
+</ul>
