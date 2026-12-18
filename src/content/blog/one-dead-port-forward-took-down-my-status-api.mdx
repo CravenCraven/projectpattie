@@ -1,0 +1,277 @@
+---
+title: "One Dead Port-Forward Took Down My Whole Status API"
+description: "I built the FastAPI backend for my homelab status page. All 21 numbers, one endpoint. Then a port-forward died and took every single number down with it, so the last step was making it fail safely. Part 3: the backend."
+tags: ["fastapi", "python", "kubernetes", "prometheus", "kr8s", "uv", "homelab"]
+date: 2026-12-12
+category: devops
+homelab: kubecraft
+series: "Homelab Status Dashboard"
+seriesOrder: 3
+readTime: 12
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · December 12, 2026 · 12 min read</div>
+
+<h1 class="pp-title">One dead port-forward<br/><em>took down my whole status API.</em></h1>
+
+<p class="pp-subtitle">I built the FastAPI backend for my homelab status page. All 21 numbers, one endpoint. Then a port-forward died and took every single number down with it, so the last step was making it fail safely. Part 3: the backend.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">fastapi</span>
+  <span class="pp-tag">python</span>
+  <span class="pp-tag">kubernetes</span>
+  <span class="pp-tag">prometheus</span>
+  <span class="pp-tag">kr8s</span>
+  <span class="pp-tag">uv</span>
+  <span class="pp-tag">homelab</span>
+</div>
+
+In [Part 2](/blog/my-status-page-needed-21-numbers) I made a table of every number my status page shows and tested where each one comes from. This part is the code that actually hands those numbers to the page.
+
+It's a small FastAPI app. It's also my first FastAPI app ever, and pretty much my first real Python project. I knew nothing about FastAPI going in. It was hard. I learned a lot.
+
+And right when I thought I was almost done, I added one more row, ran my test, and got back `Internal Server Error`. Nothing was wrong with my code. A port-forward had died. That's what the last step of this phase ended up being about.
+
+## The plan
+
+Five steps:
+
+1. A skeleton app with one test endpoint.
+2. The Prometheus numbers.
+3. The Kubernetes API numbers.
+4. The numbers I write by hand, in a file called `apps.yaml`.
+5. Safe failure: a short cache, and one broken source can't take down the whole page.
+
+I made three decisions before writing anything.
+
+**The browser pulls the numbers.** The backend just sends JSON, and a little script on the page fills in the cards. My design refreshes on its own, so I want the cards to update in place. The catch is I have to write JavaScript next phase.
+
+**uv installs the packages.** It's fast, and it writes a lock file, so when I build the container later it gets the exact same versions I tested with.
+
+**One endpoint for the whole page.** Not one per card. `/status` sends everything back in one package. The page asks once per refresh instead of about twenty times.
+
+## How I kept it straight in my head
+
+FastAPI didn't click for me until I pictured a restaurant:
+
+- The app is the counter.
+- A request is a customer.
+- A cook is a function in the back. Customers can't order from a cook directly.
+- `/status` is the tray. It goes out with everything on it.
+- Each line on the tray is a plate: a label and a value.
+- A supplier is where a cook gets its stuff.
+
+I have three suppliers: Prometheus, the Kubernetes API, and my own `apps.yaml`.
+
+It's a little silly, but it worked, so I kept it. Two of the names even ended up in my actual code.
+
+## Before you start
+
+- Prometheus already collecting your stuff (that's [Part 1](/blog/prometheus-was-running-why-wasnt-it-watching-anything))
+- A data contract, or at least a list of the numbers you need
+- mise and uv installed
+- `kubectl` access to your cluster
+- Three terminal tabs: one for the server, one for everything else, one for the Prometheus port-forward
+
+## Prometheus first
+
+Before writing any Python, I asked Prometheus myself with curl:
+
+```bash
+curl -G localhost:9090/api/v1/query --data-urlencode 'query=1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))'
+```
+
+What comes back is a package with layers. The number I wanted was at `data`, then `result`, then the first row, then `value`, then the second thing in it:
+
+```python
+answer["data"]["result"][0]["value"][1]
+```
+
+I got that path wrong three times. I started at `status`, which is just a label on the outside. Then I picked `metric`, which sits next to `value`, not around it. And I didn't know the first item is `[0]`, because Python counts from zero.
+
+The number also comes back as text. My first try returned `{"cpu":"0.12991049382778141"}`, with quotes. The page has to do math with it, so the whole path gets wrapped in `float()`.
+
+Once that worked, I made one cook that takes any query, and every row became one line on the tray:
+
+```python
+"tunnel": await ask_prometheus("sum(cloudflared_tunnel_ha_connections)"),
+```
+
+Every Prometheus query in my data contract turned into one line like that. That's when the table from Part 2 really paid off.
+
+Heads up if you copy queries out of a markdown table into Python:
+
+1. Drop the `\` in front of each `|`. It was only there so the table didn't split.
+2. Put a `\` in front of every quote inside the query.
+
+I broke both of those on the Postgres line, plus three other things. Python told me `Perhaps you forgot a comma?` I hadn't. I forgot a colon. Python's guess isn't always right, but the line number is.
+
+Every number matched what I tested in Part 2. The tunnel came back 8, Postgres came back 4. Two of them looked a little weird, though. The tunnel showed up as `8.0`, because `float()` makes everything a decimal. And restarts came back as `20.1`. You can't restart a pod a tenth of a time. `increase` estimates restarts from samples across the day instead of counting them one by one, so it lands between whole numbers. I left the query alone. The page will round it.
+
+The per-app availability row had its own surprise. The app names come straight from my Uptime Kuma monitors, so they came back as "LINKDING", "paperless" and "Audio bookshelf". Whatever I typed into Uptime Kuma months ago is what the page would show.
+
+Two rows needed their own cook. The 7-day availability sends back one row per app, so the cook has to loop through all of them, not just grab the first one. And the CPU chart needs 24 hours of points, which is a different Prometheus call, `query_range`, with a start, an end and a step.
+
+## Then the Kubernetes API
+
+Some numbers are about the cluster right now: which nodes are ready, how many pods are running, whether a job worked. That's the Kubernetes API. `kubectl get pods` is just asking it a question, and my backend needs to ask the same kind of question.
+
+I went with a library called kr8s, because the code reads a lot like kubectl:
+
+```python
+pods = [pod async for pod in kr8s.asyncio.get("pods", namespace=kr8s.ALL)]
+```
+
+kr8s says it supports Kubernetes up to 1.35, and I'm on 1.36. So I tested one call before building anything on it. It works. It also prints a warning every single time, which is a little annoying.
+
+Every row went the same way. Look at the answer with kubectl. Test one line of kr8s. Write the cook. Add the plate. Test with curl.
+
+My first nodes cook crashed with `Internal Server Error`. I had used `await` on the kr8s call, but kr8s hands things back one at a time, so it needs `async for`. The kr8s docs show it that way. One line, fixed.
+
+The interesting row was pods per app. How does the code know which pod belongs to which app? Most of my apps have their own namespace, but one namespace has three apps and a database in it. So I looked at labels:
+
+```bash
+kubectl get pods -A -L app
+```
+
+Almost every app pod has an `app` label. Grafana doesn't. It uses `app.kubernetes.io/name` instead. So the rule is: use `app`, and if it's not there, use the other one.
+
+My first test came back with about forty names. My apps were in there, plus Flux, traefik, and three helper pods showing 3 pods, 0 running. Those three had been stuck Pending for two and a half days. I had no idea. I wrote it down for later and kept going.
+
+## Then me
+
+Some things nothing can report. "Zero open ports" is a fact about how I set up my lab. So is my security checklist. Those live in `apps.yaml`, along with the list of apps that get a card.
+
+That list does a second job, too. The backend only sends cards for apps on it. So forty names from the cluster go in, twelve cards come out, and each card has the name I gave it, not whatever the cluster calls it.
+
+One YAML thing got me. This item needs quotes:
+
+```yaml
+  - item: "this page: read-only RBAC"
+```
+
+In YAML, a colon and then a space means "a name ends here." Without the quotes, the file won't load.
+
+## Then it broke
+
+Two days after my last session, I came back, added one more row, and ran my test. Nothing printed. So I ran plain curl:
+
+```
+Internal Server Error
+```
+
+The server tab ended with this:
+
+```
+httpx.ConnectError: All connection attempts failed
+```
+
+I scrolled up, and the error pointed at the `cpu` line. The very first number. The port-forward to Prometheus wasn't running anymore.
+
+My new code never even ran. Prometheus didn't answer, and because everything goes out on one tray, every number went down with it. Even the ones from the cluster. Even the ones I typed into a file myself.
+
+That's not great for a status page. If one thing is down, the page should say so, not disappear.
+
+## Making it fail safely
+
+The fix is `try` and `except`. The cook tries to call its supplier. If anything goes wrong, it sends out an empty plate and everything else keeps going:
+
+```python
+async def ask_prometheus(query):
+    try:
+        async with httpx.AsyncClient() as client:
+            reply = await client.get(
+                "http://localhost:9090/api/v1/query",
+                params={"query": query},
+            )
+        answer = reply.json()
+        return float(answer["data"]["result"][0]["value"][1])
+    except Exception:
+        return None
+```
+
+I had to pick what an empty plate holds: nothing, or the word "unknown". I went with nothing. That way a plate is either a number or empty, and the page decides what to say.
+
+Honestly, this step was more Neovim than Python. Wrapping seven cooks means moving a lot of lines over. I started with `:15,21s/^/    /`, which has four spaces you can't see, and it didn't move anything for me. Twice. This one has nothing to count:
+
+```
+:15,21>
+```
+
+I also kept ending up with a second copy of the cook sitting under `return None`. Three cooks in a row. I never figured out why. I got really good at `:25,31d`.
+
+Two of the cooks needed something extra. The tray opens their answer first, with stuff like `nodes["ready"]`. If they send back nothing, the tray crashes anyway, just one line later. So the nodes cook sends back the same three labels, each one empty.
+
+And I found a sneaky bug in the app cards. If the cluster didn't report an app, the card used to say 0 pods, 0 running. That reads like the app is down. But if the cluster didn't answer at all, I don't actually know. Now those come back empty, and the card still keeps its name.
+
+## Then I broke it on purpose
+
+I didn't want to just trust it. So I stopped the port-forward and asked again:
+
+```
+"cpu":null
+"services":null
+"cpu_chart":null
+"pods_running":70
+```
+
+Same failure as before. This time the three Prometheus numbers are empty and everything else still shows up.
+
+Then I did the cluster. I started the server pointed at a kubeconfig file that doesn't exist:
+
+```bash
+KUBECONFIG=/tmp/nope uv run fastapi dev main.py
+```
+
+The cluster numbers came back empty. CPU from Prometheus and the app count from my file still answered.
+
+## The heat lamp
+
+Last thing. Every time someone opened `/status`, all seven cooks went and asked their suppliers again, including one query that looks back 90 days. The page is going to be public, and it refreshes on its own.
+
+So now the finished tray sits under a heat lamp for 30 seconds:
+
+```python
+if time.time() - heat_lamp["made"] < 30:
+    return heat_lamp["tray"]
+```
+
+Anyone who shows up in those 30 seconds gets the same tray. After that, the cooks make a fresh one and stamp the time on it. That stamp is the "Updated" row, the last one in my data contract.
+
+I ran the test three times:
+
+```
+"updated":1797108744.754362
+"updated":1797108744.754362
+"updated":1797108786.601675
+```
+
+Same stamp twice, then a new one 42 seconds later.
+
+## Stuff that tripped me up, so it doesn't trip you up
+
+- **Look at the answer before you write the code.** Every cook I wrote started with curl or kubectl. You can't write the path to a number you've never seen.
+- **A hang and an error are two different problems.** If curl just hangs, the server couldn't load your file. If it says `Internal Server Error`, the server loaded and something crashed. Either way, the answer is in the server tab, not in curl.
+- **`grep -o` printing nothing doesn't tell you why.** Run plain curl and read the real error.
+- **Test the failure, not just the happy path.** Kill the port-forward. Point at a fake kubeconfig. It takes five minutes.
+- **Zero and empty aren't the same.** Zero pods means down. No answer means I don't know.
+- **Push after every row that works.** I did, and it saved me more than once.
+
+## Docs I used
+
+- [FastAPI: First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/), where `main.py` started
+- [uv: Creating projects](https://docs.astral.sh/uv/concepts/projects/init/), for `uv init --bare`
+- [kr8s](https://docs.kr8s.org/en/stable/), plus its [Authentication](https://docs.kr8s.org/en/stable/authentication.html) and [Asyncio](https://docs.kr8s.org/en/stable/asyncio.html) pages (that last one has the `async for` fix)
+- [Prometheus: HTTP API](https://prometheus.io/docs/prometheus/latest/querying/api/), Instant queries and Range queries
+- [HTTPX: Async Support](https://www.python-httpx.org/async/)
+- [Python tutorial: Errors and Exceptions](https://docs.python.org/3/tutorial/errors.html), Handling Exceptions
+- [PyYAML Documentation](https://pyyaml.org/wiki/PyYAMLDocumentation), for `safe_load`
+
+## What's next
+
+The backend runs on my Mac and sends back all 21 numbers. Two things are waiting for deploy: a read-only ServiceAccount, so the app can only look at the cluster and never change anything, and the card for the status page itself.
+
+Next is Part 4: the page. Real numbers on the real design.
+
+The full step by step, with every command and every mistake, is in the runbook in my homelab repo.
