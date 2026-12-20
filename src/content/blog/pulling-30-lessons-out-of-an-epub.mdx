@@ -1,0 +1,344 @@
+---
+title: "Pulling 30 lessons out of a Portuguese textbook"
+description: "P6-13: the vocabulary and grammar of all 30 lições of Português para principiantes, out of an EPUB and into JSON. One rule for the vocabulary, 557 tables for the grammar, and two guesses I got wrong."
+date: 2026-12-20
+category: devops
+homelab: brasil
+readTime: 16
+tags: ["python", "beautifulsoup", "epub", "fsi-scraper", "homelab", "brasil"]
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · December 20, 2026 · 16 min read</div>
+
+<h1 class="pp-title">Pulling 30 lessons out of a textbook.<br/><em>one rule for the words, 557 tables for the grammar.</em></h1>
+
+<p class="pp-subtitle">P6-13: the vocabulary and grammar of all 30 lições of Português para principiantes, out of an EPUB and into JSON. One rule for the vocabulary, 557 tables for the grammar, and two guesses I got wrong.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">python</span>
+  <span class="pp-tag">beautifulsoup</span>
+  <span class="pp-tag">epub</span>
+  <span class="pp-tag">fsi-scraper</span>
+  <span class="pp-tag">homelab</span>
+  <span class="pp-tag">brasil</span>
+</div>
+
+<div class="pp-toc">
+  <div class="pp-toc-label">// <span>what we're getting into</span></div>
+  <ol>
+    <li><a href="#start">How this started</a></li>
+    <li><a href="#look">Looking at one page first</a></li>
+    <li><a href="#vocab">The vocabulary, and one rule</a></li>
+    <li><a href="#helpers">The helpers, and the three ways they broke</a></li>
+    <li><a href="#sort">Sorting 557 tables</a></li>
+    <li><a href="#scope">What a conjugation gets saved as</a></li>
+    <li><a href="#walk">Steps 1 and 2: walking the tables</a></li>
+    <li><a href="#grids">Step 3: looking at every grid before writing a rule</a></li>
+    <li><a href="#other">Step 4: the 48 tables that fit nowhere</a></li>
+    <li><a href="#json">Step 5: one file</a></li>
+    <li><a href="#fixes">Two fixes that came back to P6-13</a></li>
+    <li><a href="#reopen">Reopening it for the part that teaches</a></li>
+    <li><a href="#numbers">Where it landed</a></li>
+    <li><a href="#notdone">What is not done</a></li>
+    <li><a href="#checklist">Final checklist: pulling a book out of an EPUB</a></li>
+  </ol>
+</div>
+
+<h2 class="pp-h2" id="start">How this started</h2>
+
+<p>In <a href="/blog/the-second-source/">the second source post</a> I added a second course to fsi-scraper. This is the third source, and it is a different kind of thing. Not a scraper this time. A book.</p>
+
+<p><em>Português para principiantes</em> is a free first-year Portuguese textbook from the University of Wisconsin–Madison. It is licensed CC BY-NC-SA 4.0, which means I can use it if I credit them, do not make money from it, and keep it behind a login. It has 30 lessons, called lições, and almost every vocabulary word in it has a recording.</p>
+
+<p>The PDF only links to the audio on their website. The EPUB has the MP3s inside it, all 1,634 of them. An EPUB is a zip file full of web pages, so Python can open it with <code>zipfile</code>, and BeautifulSoup can read the pages the same way it reads a website.</p>
+
+<p>The dialogues were the first piece, roadmap row P6-12. This post is P6-13: the vocabulary and the grammar of all 30 lições. It took three days, December 15 to 17, and this is the order it happened in.</p>
+
+<h2 class="pp-h2" id="look">Looking at one page first</h2>
+
+<p>Before writing anything, I opened Lição 1 at the Python prompt and counted what was on it:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`sp = BeautifulSoup(epub.read(pages[0]), "html.parser")\nlen(sp.find_all("table")), len(sp.find_all("ul")), len(sp.find_all("li")), len(sp.find_all("audio"))\n#    -> (26, 14, 136, 88)`}</pre></div></div>
+
+<p>26 tables, 14 lists, 136 list items, 88 audio tags. In one lesson. Then I printed the first word that had audio:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<li>zero <i><i>[zero] </i></i><audio ...><source src="assets/L01_001_Zero.mp3" .../><a href="https://wisc.pb.unizin.org/...">https://wisc.pb.unizin.org/...</a></audio></li>`}</pre></div></div>
+
+<p>That one line answered three questions I had.</p>
+
+<ul>
+  <li><strong>Where the vocabulary is.</strong> In lists, not tables. One <code>&lt;li&gt;</code> is one word: the Portuguese, the English in square brackets, then the clip.</li>
+  <li><strong>How the English is marked.</strong> Not the same way every time. Here it is <code>&lt;i&gt;&lt;i&gt;</code>. On <code>quatro</code> it is <code>quatro &lt;em&gt;[&lt;/em&gt;&lt;i&gt;&lt;i&gt;four] &lt;/i&gt;&lt;/i&gt;</code>, with only the bracket in <code>&lt;em&gt;</code>. So I split on the <code>[</code> and stopped trusting the tags.</li>
+  <li><strong>What else is in the line.</strong> The <code>&lt;audio&gt;</code> tag has a link inside it, and the link's text is the whole web address. Take all the text in the <code>&lt;li&gt;</code> and that address ends up glued to the word.</li>
+</ul>
+
+<h2 class="pp-h2" id="vocab">The vocabulary, and one rule</h2>
+
+<p>All three of those went into one small function:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`def parse_li(li):\n    text = "".join(t for t in li.find_all(string=True) if not t.find_parent("audio"))\n    text = " ".join(text.split())\n    pt, _, en = text.partition("[")\n    src = li.find("source")\n    return {\n        "pt": pt.strip(),\n        "en": en.rstrip("]").strip() or None,\n        "audio": src.get("src") if src else None,\n    }`}</pre></div></div>
+
+<p>Not every list on the page is vocabulary, though. The Learning Objectives box is a list. Some grammar notes are lists. I needed a rule for what counts as a word, and the simplest one was: **a word is a <code>&lt;li&gt;</code> with a <code>[</code> in it.**</p>
+
+<p>Before trusting it, I checked what it would cost. Every <code>&lt;li&gt;</code> in all 30 lições: how many have English, how many do not, and how many of the ones without English still have a recording.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`#    -> (2032, 1798, 234, 0)`}</pre></div></div>
+
+<p>The rule drops 234 items and loses zero clips. Every recording is still attached to a word. Then I wrote <code>ppp_vocabulary.py</code>, and it printed the same number I had just checked by hand:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`python scripts/ppp_vocabulary.py\n#    -> 1798 words | 1613 with audio | written to .cache/ppp/vocabulary.json`}</pre></div></div>
+
+<p>One slip that night. I typed <code>python scripts/ppp_vocabulary.py</code> while I was still at the <code>&gt;&gt;&gt;</code> prompt and got a <code>SyntaxError</code>. That is a terminal command, not Python. <code>exit()</code> first.</p>
+
+<p>The vocabulary took one evening. I figured the grammar would take about the same. It did not.</p>
+
+<h2 class="pp-h2" id="helpers">The helpers, and the three ways they broke</h2>
+
+<p>Lição 1 alone has 26 tables, and they do not share a layout. Some are Portuguese and English side by side. Some are verb conjugations. Some are a single row of labels. One is a big SER vs ESTAR table with rule labels like "A. Equating" and "(2) Possession:" sitting in between the examples.</p>
+
+<p>I did not want to decide anything until I could see all of them, so I wrote four helpers:</p>
+
+<ul>
+  <li><code>cell_text</code>: a cell's text with the page's own spacing. <code>get_text(strip=True)</code> glued words together, and <code>get_text(" ")</code> split words like <code>dinheir&lt;b&gt;o&lt;/b&gt;</code> in two.</li>
+  <li><code>table_pairs</code>: pulls <code>Portuguese [English]</code> pairs out of a table, and keeps whatever it cannot pair.</li>
+  <li><code>kind</code>: sorts a table into a bucket.</li>
+  <li><code>show</code>: prints any table by lição and table number.</li>
+</ul>
+
+<p>They broke three times before they worked.</p>
+
+<p><strong>The paste scrambled them.</strong> I was pasting all four into the Python prompt at the start of every session, and a block that size came out scrambled. So they went into a file, <code>scripts/ppp_helpers.py</code>, and I start Python with <code>python -i scripts/ppp_helpers.py</code> so they are already loaded.</p>
+
+<p><strong>The file wrote itself.</strong> To make that file I copied the helpers, then copied the command that saves them:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`pbpaste > scripts/ppp_helpers.py`}</pre></div></div>
+
+<p>Copying the command replaced the helpers on my clipboard. So the file got the command instead of the code. The thing you are pasting has to be the last thing you copy.</p>
+
+<p><strong>The page was not there.</strong> <code>show()</code> read <code>epub.read(f"OEBPS/&#123;chapter&#125;")</code>, but the page names already start with <code>OEBPS/</code>. It was looking for <code>OEBPS/OEBPS/chapter-005-licao-5.xhtml</code>. One swap in Neovim on that line:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`:s#OEBPS/{chapter}#{chapter}#`}</pre></div></div>
+
+<div class="pp-note"><strong>worth knowing:</strong> <code>python -i file.py</code> runs the file and then stays at the <code>&gt;&gt;&gt;</code> prompt with everything from the file loaded. Anything you type before the <code>&gt;&gt;&gt;</code> shows up goes to the terminal, not to Python.</div>
+
+<h2 class="pp-h2" id="sort">Sorting 557 tables</h2>
+
+<p><code>kind()</code> puts every table in one bucket:</p>
+
+<ul>
+  <li><code>pairs</code>: Portuguese with English, cleanly</li>
+  <li><code>title</code>: one row, all capitals, like a verb name</li>
+  <li><code>header</code>: one row of labels</li>
+  <li><code>grid</code>: short cells, no English</li>
+  <li><code>grid_labeled</code>: a grid with a capitals row on top</li>
+  <li><code>other</code>: everything that fits none of those</li>
+</ul>
+
+<p>The first count had 92 tables in <code>other</code>. That is too many to sort by hand, so I looked at why. Lição 5 table 1 was one of them:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`show(pages[4], [0, 1])\n#    -> --- 5.xhtml table 0 title\n#    -> ['-AR: FAL/AR']\n#    -> --- 5.xhtml table 1 other\n#    -> ['Eu falei', 'Nós falamos']\n#    -> ['Você, ele, ela falou', 'Vocês, eles, elas falaram']`}</pre></div></div>
+
+<p>That is a conjugation grid. It failed because I had limited grid cells to 3 words, and <code>Você, ele, ela falou</code> is 4. I raised the limit to 4, and later to 5 for two grids in Lição 6.</p>
+
+<p>Then a table went the other way. Lição 15 table 3 started counting as a grid:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`ficar > fico = fique, fique, fiquemos, fiquem`}</pre></div></div>
+
+<p>That is a rule written out, not a grid. So a grid cell now cannot have <code>&gt;</code> in it or start with <code>=</code>. After both changes:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`Counter(kind(t) for p in pages for t in BeautifulSoup(epub.read(p), "html.parser").find_all("table"))\n#    -> Counter({'pairs': 334, 'grid': 71, 'header': 67, 'other': 48, 'title': 29, 'grid_labeled': 8})`}</pre></div></div>
+
+<p>48 left in <code>other</code>. I went through every one of them with <code>show()</code> and wrote down what each one is: conjugation forms, rule examples, pairs that share one English line, pairs with a label attached, or a note in English. Three I set aside as exercises, and later found out they were grammar examples after all. One is a song, "Parabéns a você", which went with the readings.</p>
+
+<h2 class="pp-h2" id="scope">What a conjugation gets saved as</h2>
+
+<p>I wanted structured conjugations: every form saved with its verb, tense and person, so later I can ask for every form of <code>ir</code>, or make a flashcard from one. That turned out bigger than it sounded, so I narrowed it before writing any code:</p>
+
+<ul>
+  <li>Every form gets <strong>person, form, lição and section</strong>. Those are always there.</li>
+  <li><strong>Verb</strong> only when the book names it. No guessing.</li>
+  <li><strong>Tense</strong> is the section heading, in the book's own words, unless the table names its own tense.</li>
+  <li>Forms are saved <strong>exactly as printed</strong>. Only real typos get fixed.</li>
+</ul>
+
+<p>Person comes from where the form sits. In a 2×2 grid, top left is eu, top right is nós, bottom left is você/ele/ela, bottom right is vocês/eles/elas. In a 4-row grid, it is those four from top to bottom.</p>
+
+<h2 class="pp-h2" id="walk">Steps 1 and 2: walking the tables</h2>
+
+<p>The grammar script started with one job: walk every table and remember the heading above it.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`def tables():\n    """Every table in the 30 lições, with where it sits."""\n    for name in pages:\n        soup = BeautifulSoup(epub.read(name), "html.parser")\n        section = None\n        index = 0\n        for tag in soup.find_all(["h3", "table"]):\n            if tag.name == "h3":\n                section = " ".join(tag.get_text().split())\n            else:\n                yield licao_number(name), index, section, tag\n                index += 1`}</pre></div></div>
+
+<p>Asking for <code>h3</code> and <code>table</code> together returns them in page order, so <code>section</code> is always the last heading the loop passed. I ran it and checked the counts matched the helpers exactly. Every decision I had written down was "lição/table number", so if the numbering was off by one, table 15/3 would quietly get 15/4's rule.</p>
+
+<p>Step 2 pulled out the 334 clean pair tables:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`python scripts/ppp_grammar.py\n#    -> 1034 pairs\n#    -> 334 tables\n#    -> 0 with an empty side`}</pre></div></div>
+
+<p>This is also where the editing started going wrong. I was adding each new piece to the file by hand in Neovim, and the piece did not land where it was supposed to:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`NameError: name 'pair_records' is not defined`}</pre></div></div>
+
+<p>The new <code>if __name__</code> block was in. The old one was still at the bottom. And <code>pair_records</code>, the function the new block called, was not in the file at all. The code was right. It was just not where it belonged. I deleted the old block with <code>4dd</code>, pasted the function into the gap above <code>if __name__</code>, and it ran.</p>
+
+<h2 class="pp-h2" id="grids">Step 3: looking at every grid before writing a rule</h2>
+
+<p>Before writing a single conjugation rule, I made a tiny <code>shape</code> function that gives each table's row lengths. A 2×2 comes back as <code>(2, 2)</code>. Then I counted all 79 grids by shape.</p>
+
+<p>61 were 2×2, a shape I already had a rule for. 18 were not, so I looked at each one. This is the part where looking first paid off, because I guessed wrong twice.</p>
+
+<h3 class="pp-h3">Lição 13 was not what I wrote down</h3>
+
+<p>My notes said Lição 13 had 4-row grids with the verbs across the top. They are single columns:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`show(pages[12], [29])\n#    -> --- 13.xhtml table 29 grid_labeled\n#    -> ['IR']\n#    -> ['vá!']\n#    -> ['*vamos!']\n#    -> ['vão!']`}</pre></div></div>
+
+<p>These are commands, so there are three persons, not four: você, nós, vocês. The <code>!</code> and the <code>*</code> are saved the way the book prints them.</p>
+
+<h3 class="pp-h3">Lição 3 was conjugations after all</h3>
+
+<p>22 of the 2×2 grids came right after a pair table, which almost never happens. I guessed those might not be conjugations. They are the irregular present tense, and the pair right above each one names the verb:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`show(pages[2], [4, 5])\n#    -> --- 3.xhtml table 4 pairs\n#    -> ['CRER (em) [to believe]']\n#    -> --- 3.xhtml table 5 grid\n#    -> ['Eu creio', 'Nós cremos']\n#    -> ['Você, ele, ela crê', 'Vocês, eles, elas crêem']`}</pre></div></div>
+
+<p>So when a 2×2 comes right after a one-row pair in capitals, the verb comes from that pair: <code>CRER (em)</code> becomes <code>crer</code>. Lição 10 does the same thing, but its pair also names the tense, like <code>to bring] in the Present Indicative</code>, and then the same verb again in the Preterite Perfect. For those, the tense comes from the English.</p>
+
+<h3 class="pp-h3">The other layouts</h3>
+
+<ul>
+  <li><strong>Lições 21 and 22</strong> have <code>falar = falaram</code> on top: the verb, then the form it is built from. That second part is saved as <code>built_from</code> on every form.</li>
+  <li><strong>Lição 28</strong> has no verb row. It is the personal infinitive, where the eu form is the verb itself, so the verb comes from row 1.</li>
+  <li><strong>Lição 29</strong> splits one conjugation across three tables: the verbs, then the tenses, then the grid, with two columns per verb. Present Indicative and Present Subjunctive sit side by side, so the tense has to come from the header. Taking it from the section heading would have labeled half the forms wrong.</li>
+  <li><strong>Lição 26</strong> looked like grids, but they are diminutives. <code>o pé</code>, <code>o pezinho</code>. Not a conjugation in sight.</li>
+</ul>
+
+<p>The one I went back and forth on was the pronouns. Lições 3 and 5 print them in the cell, like <code>Você, ele, ela crê</code>. My first answer was to drop them, since the person field already says who it is. Then I changed my mind and kept them. Saved as printed, the same as everything else.</p>
+
+<p>Each layout went in as its own commit, and each one got checked at the prompt before the commit:</p>
+
+<table class="pp-table">
+  <thead><tr><th>Layout</th><th>Records</th></tr></thead>
+  <tbody>
+    <tr><td>title + 2×2 (Lições 5, 6)</td><td>84</td></tr>
+    <tr><td>capitals pair + 2×2 (Lições 3, 10)</td><td>80</td></tr>
+    <tr><td>bare 2×2, 8 of them endings like <code>-ei</code>, <code>-emos</code></td><td>72</td></tr>
+    <tr><td>verb row + 4 person rows (15/2, 21, 22, 29/6–8)</td><td>128</td></tr>
+    <tr><td>commands (13/29–32)</td><td>12</td></tr>
+    <tr><td>personal infinitive (28/0)</td><td>20</td></tr>
+    <tr><td>title + header + grid (29/2, 29/5)</td><td>48</td></tr>
+    <tr><td>the <code>que</code> table (15/0)</td><td>12</td></tr>
+  </tbody>
+</table>
+
+<h3 class="pp-h3">Switching to whole files</h3>
+
+<p>Partway through step 3, the hand edits broke again. That was enough for me. I stopped adding pieces into the file in Neovim and started swapping in the whole file instead:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`pbcopy < scripts/ppp_grammar.py\nmv ~/Downloads/ppp_grammar.py scripts/ppp_grammar.py\ngit diff --stat`}</pre></div></div>
+
+<p>Copy the file out, save the full new version to Downloads, move it in, check what changed, run one test. For this book I wanted it finished. The FSI course is where I want the practice of building every piece myself, so that is where I will go back to that.</p>
+
+<h2 class="pp-h2" id="other">Step 4: the 48 tables that fit nowhere</h2>
+
+<p>Every <code>other</code> table got its own small handler, and one dictionary says which handler reads which table:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`OTHER_TABLES = {\n    # conjugation forms\n    (19, 1): pluperfect_forms, (19, 3): pluperfect_forms, (19, 4): pluperfect_forms,\n    (19, 6): pluperfect_forms, (19, 8): pluperfect_forms,\n    (15, 3): built_from_forms,\n    (17, 7): haver_tenses,\n    ...\n    (1, 6): ser_estar,\n    (20, 0): before_after_but, (20, 1): before_after_but,\n    ...\n}`}</pre></div></div>
+
+<p>SER vs ESTAR was the hardest one. SER is on the left, ESTAR is on the right, and the labels sit in rows that have Portuguese but no English:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`['C. For locating', '', 'C. For locating', '']\n['(1) non-moveable entities:', '', '(1) moveable entities:', '']\n['Luanda é em Angola.', '[Luanda is in Angola.]', 'As chaves estão na mesa.', '[The keys are on the table.]']`}</pre></div></div>
+
+<p>So a row with no English is a label, and every example after it carries the label it sits under. The labels are not saved as entries of their own.</p>
+
+<p>This is also where most of the book's typos showed up. When you pull everything out of a book, you find every one of them:</p>
+
+<ul>
+  <li><code>INLFUIR</code> should be <code>influir</code></li>
+  <li><code>incluimos</code> should be <code>incluímos</code></li>
+  <li><code>Presente Indicative</code> should be <code>Present Indicative</code></li>
+  <li><code>vocês ficou</code> should be <code>você ficou</code>, plus two stray commas</li>
+  <li>an English line says "speak English" where it should say "Chinese"</li>
+  <li>one translation is missing its <code>[</code></li>
+</ul>
+
+<p>They are fixed in the code, in <code>TYPOS</code> and <code>TEXT_FIXES</code>, so they come out right every time the script runs. Everything else stays as printed.</p>
+
+<h2 class="pp-h2" id="json">Step 5: one file</h2>
+
+<p>I went with one <code>grammar.json</code> with a <code>type</code> field, not one file per type, so the loader later has one place to read from. Every record of the same type gets the same fields, and a field a record does not use is <code>null</code>. There is also a check that no table got read by two steps, because that would quietly double its records.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`python scripts/ppp_grammar.py\n#    -> 1727 records written to .cache/ppp/grammar.json\n#    ->   pair 1184\n#    ->   form 487\n#    ->   rule_example 29\n#    ->   diminutive 15\n#    ->   ending 8\n#    ->   note 2\n#    ->   example 2\n#    -> 457 tables\n#    -> tables read twice: none`}</pre></div></div>
+
+<p>I marked P6-13 Done. The row said "grammar, vocabulary and exercises", and I had not touched the exercises, so they got their own row, P6-18.</p>
+
+<h2 class="pp-h2" id="fixes">Two fixes that came back to P6-13</h2>
+
+<p>Two of the next rows found problems in the vocabulary.</p>
+
+<h3 class="pp-h3">93 clips that are not audio</h3>
+
+<p>While doing P6-16, the word audio row, I found 93 MP3s in the EPUB under 1 KB. The smallest real clip is 13,279 bytes. These were saved web error pages: 80 say "500 Internal Server Error" and 13 say "404 Not Found".</p>
+
+<p>I tried to download them again. <code>curl</code> got a CloudFront "403 Request blocked", and in my browser the site said the content could not be found, even for a clip that plays fine from the EPUB. The site does not serve those old addresses anymore. So the vocabulary script now sets those words to <code>audio: null</code> instead of pointing them at a broken file:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`STUB_BYTES = 1024\n\n\ndef broken_clips(epub):\n    return {\n        Path(i.filename).name\n        for i in epub.infolist()\n        if i.filename.lower().endswith(".mp3") and i.file_size < STUB_BYTES\n    }`}</pre></div></div>
+
+<p>94 words point at those 93 files. 1,613 with audio became 1,519.</p>
+
+<h3 class="pp-h3">8 words that were an ad</h3>
+
+<p>While doing P6-18, the exercises, I found that exercise 13.3 B has an ad in it with a word list. Those 8 words (acender, a loucura, apagar, a razão, cubra, a toalha, o forno, a vela) had been filed as vocabulary under "Expressions". Now any list under a "Practice – Prática" heading stays with its exercise. The book spells it "Pratice" in a few lições and the dash is not always the same dash, so the pattern has to allow for both:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`PRACTICE = re.compile(r"Pra?c?tice\\s*[–-]\\s*Prática")`}</pre></div></div>
+
+<p>The vocabulary went from 1,798 words to 1,790.</p>
+
+<h2 class="pp-h2" id="reopen">Reopening it for the part that teaches</h2>
+
+<p>Also while doing the exercises, I noticed something about the grammar I had already marked Done. All 1,727 records came from tables. The paragraphs that actually explain the grammar were not saved anywhere, and that is the part that teaches.</p>
+
+<p>So I reopened P6-13 instead of making a new row:</p>
+
+<ul>
+  <li>The explanation text goes into <code>grammar.json</code> as <code>type: "explanation"</code>, next to the tables it explains. Bold stays marked as <code>**…**</code>.</li>
+  <li>Every record gets an <code>order</code> field that counts up through each lição. Sort by lição and order, and the page comes back the way the book prints it: explanation, table, explanation, table.</li>
+  <li>Sub-headings are a <code>subsection</code> field on every record, not rows of their own, so every row can be found by its sub-heading.</li>
+  <li>The Learning Objectives boxes at the top of each lição are saved too.</li>
+  <li>The 99 small tables that had no records, labels like <code>SER</code> and "Singular Plural", are saved as explanation rows.</li>
+</ul>
+
+<p>Then two checks. Every bit of text on the grammar pages, 2,394 strings, landed in some record. And the old 1,727 records came out with the same values, only with <code>order</code> and <code>subsection</code> added.</p>
+
+<h2 class="pp-h2" id="numbers">Where it landed</h2>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`python scripts/ppp_vocabulary.py\n#    -> 1790 words | 1519 with audio | written to .cache/ppp/vocabulary.json\n#    -> 93 broken clips in the EPUB | 94 words set to no audio\n#    -> 8 words left to exercises.json (practice sections)\n\npython scripts/ppp_grammar.py\n#    -> 2444 records written to .cache/ppp/grammar.json\n#    ->   pair 1184\n#    ->   explanation 717\n#    ->   form 487\n#    ->   rule_example 29\n#    ->   diminutive 15\n#    ->   ending 8\n#    ->   note 2\n#    ->   example 2\n#    -> 457 tables with records\n#    -> tables read twice: none`}</pre></div></div>
+
+<p>Both scripts rebuild their files from the EPUB in about 20 seconds. The EPUB and the JSON live in <code>.cache/</code>, which is in <code>.gitignore</code>. Only the scripts go to GitHub, so anyone with the book can build the same files.</p>
+
+<h2 class="pp-h2" id="notdone">What is not done</h2>
+
+<ul>
+  <li><strong>Bare grids have no verb.</strong> Lição 12's future tense grids never name the verb, so <code>verb</code> is blank. I can fill those in later if Fichas needs them.</li>
+  <li><strong>Some words hold both genders in one string</strong>, like <code>o/a americano, -a</code> and <code>amarelo, -a</code>. They need splitting before they become flashcards.</li>
+  <li><strong>94 words have no audio</strong>, and the site that had the recordings does not serve them anymore.</li>
+  <li><strong>None of it is on the cluster yet.</strong> That is the loader, P6-17.</li>
+</ul>
+
+<h2 class="pp-h2" id="checklist">Final checklist: pulling a book out of an EPUB</h2>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`# 1. Open it and count what is on one page\npython -i scripts/ppp_helpers.py\n#    len(pages), then find_all for table, ul, li, audio on one page\n\n# 2. Print one real line before writing a rule.\n#    Split on what is always there (the bracket), not on the tags.\n\n# 3. Test a rule on the whole book before it goes in a script\n#    and count what it would throw away (234 items, 0 clips)\n\n# 4. Sort every table into buckets, then look at the leftovers one by one\nCounter(kind(t) for p in pages for t in BeautifulSoup(epub.read(p), "html.parser").find_all("table"))\n\n# 5. Write the rule down for each table before writing code\n\n# 6. Check each piece at the prompt, then commit it\npython -i scripts/ppp_grammar.py\n\n# 7. Count at the end: no table read twice\npython scripts/ppp_grammar.py`}</pre></div></div>
+
+<p>Next in order on the roadmap is P6-14, the four preliminary lessons.</p>
+
+<p><em>Português para principiantes</em> is by the University of Wisconsin–Madison, licensed CC BY-NC-SA 4.0.</p>
+
+<h2 class="pp-h2" id="links">Links</h2>
+
+<ul>
+  <li>Repo: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/scripts/ppp_vocabulary.py">CravenCraven/fsi-scraper/scripts/ppp_vocabulary.py</a></li>
+  <li>Repo: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/scripts/ppp_helpers.py">CravenCraven/fsi-scraper/scripts/ppp_helpers.py</a></li>
+  <li>Repo: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/scripts/ppp_grammar.py">CravenCraven/fsi-scraper/scripts/ppp_grammar.py</a></li>
+  <li>Full runbook with every command: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/docs/runbooks/pulling-30-lessons-out-of-an-epub.md">CravenCraven/fsi-scraper/docs/runbooks/pulling-30-lessons-out-of-an-epub.md</a></li>
+  <li>The book: <a href="https://wisc.pb.unizin.org/portuguese/">Português para principiantes</a></li>
+</ul>
