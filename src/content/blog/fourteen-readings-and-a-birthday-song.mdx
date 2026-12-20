@@ -1,0 +1,311 @@
+---
+title: "Fourteen readings and a birthday song"
+description: "P6-15: the short stories and culture readings of Português para principiantes, out of the EPUB and into one JSON file. Two pages that looked empty, 136 links that looked like the missing audio, and why the vocabulary stays with its story."
+date: 2026-12-22
+category: devops
+homelab: brasil
+readTime: 15
+tags: ["python", "beautifulsoup", "epub", "fsi-scraper", "homelab", "brasil"]
+draft: false
+---
+
+
+<div class="pp-meta"><span>devops</span> · December 22, 2026 · 15 min read</div>
+
+<h1 class="pp-title">Fourteen readings and a birthday song.<br/><em>the story, its words and its questions stay together.</em></h1>
+
+<p class="pp-subtitle">P6-15: the short stories and culture readings of Português para principiantes, out of the EPUB and into one JSON file. Two pages that looked empty, 136 links that looked like the missing audio, and why the vocabulary stays with its story.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">python</span>
+  <span class="pp-tag">beautifulsoup</span>
+  <span class="pp-tag">epub</span>
+  <span class="pp-tag">fsi-scraper</span>
+  <span class="pp-tag">homelab</span>
+  <span class="pp-tag">brasil</span>
+</div>
+
+<div class="pp-toc">
+  <div class="pp-toc-label">// <span>what we're getting into</span></div>
+  <ol>
+    <li><a href="#start">How this started</a></li>
+    <li><a href="#count">Counting what is on the pages</a></li>
+    <li><a href="#empty">Two pages with no paragraphs</a></li>
+    <li><a href="#mp3">136 MP3 links</a></li>
+    <li><a href="#story">What a story looks like inside</a></li>
+    <li><a href="#where">Where the vocabulary goes</a></li>
+    <li><a href="#song">The song from Lição 18</a></li>
+    <li><a href="#script">The script, and why BeautifulSoup this time</a></li>
+    <li><a href="#walk">How it walks a page</a></li>
+    <li><a href="#p">One paragraph tag, five jobs</a></li>
+    <li><a href="#firstpass">The first pass missed two things</a></li>
+    <li><a href="#typos">The book's typos</a></li>
+    <li><a href="#boxes">Seven boxes with nothing in them</a></li>
+    <li><a href="#run">Running it</a></li>
+    <li><a href="#next">What happened to it after</a></li>
+    <li><a href="#notdone">What is not done</a></li>
+    <li><a href="#checklist">Final checklist</a></li>
+    <li><a href="#links">Links</a></li>
+  </ol>
+</div>
+
+<div class="pp-note"><strong>the code and the runbook:</strong> the script is <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/scripts/ppp_readings.py">scripts/ppp_readings.py</a> in my fsi-scraper repo, and every command I ran is in the runbook, <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/docs/runbooks/fourteen-readings-and-a-birthday-song.md">docs/runbooks/fourteen-readings-and-a-birthday-song.md</a>.</div>
+
+<h2 class="pp-h2" id="start">How this started</h2>
+
+<p>In <a href="/blog/four-lessons-before-licao-1/">the last post</a> I pulled the four preliminary lessons out of <em>Português para principiantes</em>. That was P6-14. Once it was pushed, I pasted in my handoff for the next row, P6-15, and got going.</p>
+
+<p>P6-15 is the readings. Four short stories: <em>O único animal</em>, <em>O alfaiate João</em>, <em>O pulo do gato</em> and <em>O homem nu</em>. Then ten culture pages: capoeira, samba, futebol, Portugal, candomblé, the diversity of Brazil, jogo do bicho, food, holidays and the environment. After 30 lições of grammar tables and four lessons of pronunciation drills, this is the part of the book you just sit and read.</p>
+
+<p>The handoff also had two things waiting. The media examples page, which nothing had claimed yet. And a song, "Parabéns a você", that I had set aside for this row back when I was sorting the grammar tables.</p>
+
+<h2 class="pp-h2" id="count">Counting what is on the pages</h2>
+
+<p>Same start as every row of this book. The <code>fsi-scraper</code> folder, the venv, then the helpers file that opens the EPUB as <code>epub</code>:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`cd ~/Developer/fsi-scraper\nsource .venv/bin/activate\npython -i scripts/ppp_helpers.py`}</pre></div></div>
+
+<p>The readings are pages <code>chapter-061</code> to <code>chapter-074</code>. I added <code>chapter-075</code>, the media examples page, because nothing had claimed it yet. One loop over all fifteen, counting the headings, tables, paragraphs, audio tags and MP3 links on each:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`import re, os\nfor n in sorted(x for x in epub.namelist() if re.search(r"chapter-0(6[1-9]|7[0-5])", x)): p = epub.read(n).decode("utf-8"); print(n, len(re.findall("<h2", p)), len(re.findall("<table", p)), len(re.findall("<p[ >]", p)), len(re.findall("<audio", p)), len(re.findall(r"\\.mp3", p)))`}</pre></div></div>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`OEBPS/chapter-061-o-unico-animal.xhtml 2 0 36 0 0\nOEBPS/chapter-062-o-alfaiate-joao.xhtml 3 0 20 0 0\nOEBPS/chapter-063-o-pulo-do-gato.xhtml 3 0 28 0 0\nOEBPS/chapter-064-o-homem-nu.xhtml 3 0 41 0 0\nOEBPS/chapter-065-capoeira.xhtml 2 0 3 0 0\nOEBPS/chapter-066-o-samba.xhtml 2 0 3 0 0\nOEBPS/chapter-067-o-futebol.xhtml 2 0 4 0 0\nOEBPS/chapter-068-portugal.xhtml 2 0 9 0 0\nOEBPS/chapter-069-candomble.xhtml 2 0 2 0 0\nOEBPS/chapter-070-a-diversidade-brasileira.xhtml 2 0 9 0 0\nOEBPS/chapter-071-jogo-do-bicho.xhtml 2 0 5 0 0\nOEBPS/chapter-072-a-comida.xhtml 2 0 2 0 0\nOEBPS/chapter-073-as-festas-e-os-feriados.xhtml 2 0 0 0 0\nOEBPS/chapter-074-o-meio-ambiente.xhtml 2 0 0 0 0\nOEBPS/chapter-075-media-examples.xhtml 1 0 4 1 136`}</pre></div></div>
+
+<p>No tables anywhere. The lições had 557. No audio in any reading. But two things in that printout did not look right.</p>
+
+<h2 class="pp-h2" id="empty">Two pages with no paragraphs</h2>
+
+<p>Holidays (073) and the environment (074) came back with zero paragraphs. Either those two pages were empty, the way the practice boxes in P6-14 were empty, or their text was sitting somewhere my count was not looking.</p>
+
+<p>Counts only get you so far. To see what was really there I needed the pages in full, so all fifteen went into one file in <code>/tmp</code> and onto my clipboard:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`raw = "\\n".join("=== " + n + "\\n" + epub.read(n).decode("utf-8") for n in sorted(x for x in epub.namelist() if re.search(r"chapter-0(6[1-9]|7[0-5])", x)))\nopen("/tmp/readings_raw.txt", "w").write(raw)\n#    -> 117078\nos.system("pbcopy < /tmp/readings_raw.txt")\n#    -> 0`}</pre></div></div>
+
+<p>117,078 characters. And the two pages were not empty at all. The book just did not bother with a paragraph tag. The text sits right inside the shaded box:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<div class="textbox shaded">O calendário brasileiro inclui numerosos feriados e dias santos. Os feriados geralmente comemoram eventos importantes da história nacional, ...</div>`}</pre></div></div>
+
+<p>So a script that only reads <code>&lt;p&gt;</code> tags would have skipped two whole readings without saying a word. Good thing I looked first.</p>
+
+<h2 class="pp-h2" id="mp3">136 MP3 links</h2>
+
+<p>The other thing was the last row. 136 MP3 links on the media examples page. Since the vocabulary work, I had a note saying about 21 word clips live somewhere outside the lições. In P6-14 I thought they would be in the preliminary lessons, and they were not. 136 links looked like they could finally be it.</p>
+
+<p>They were not. The page is one sentence and a playlist:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<p class="nonindent">Please listen to the following vocabulary terms connected to the body and then practice your own pronunciation:</p>`}</pre></div></div>
+
+<p>"Connected to the body." Then the clips are <code>Árabe</code>, <code>Alemão</code>, <code>Chinês</code>, <code>Abrir</code>, <code>Comer</code>, <code>Já está na hora</code>. Not one body part. They are all lição 3 words, numbered <code>L03_001</code> to <code>L03_064</code>. Somebody copied that sentence from another page and never changed it.</p>
+
+<p>And the 136 is the same playlist written into the page twice. Once as a plain list for browsers with no JavaScript, and once as JSON for the player:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<noscript>\n  <ol>\n    <li>\n      <a href="https://wisc.pb.unizin.org/portuguese/wp-content/uploads/sites/23/2016/08/L03_033_Telefonema.mp3">Telefonema</a>\n    </li>\n    ...\n<script type="application/json" class="wp-playlist-script">{"type":"audio","tracklist":true, ...`}</pre></div></div>
+
+<p>Those links point at the book's website, not at files inside the EPUB. None of this is a reading.</p>
+
+<h2 class="pp-h2" id="story">What a story looks like inside</h2>
+
+<p>Every reading is one shaded box with more boxes inside it. A story goes: the title, the author if there is one, the text, the footnotes, then the vocabulary, then the practice. A few things in there decided how the script had to work.</p>
+
+<h3 class="pp-h3">The footnotes</h3>
+
+<p><em>O pulo do gato</em> and <em>O homem nu</em> have footnotes, 7 and 9. The number is a small <code>&lt;sup&gt;</code> in the middle of the text:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<p class="nonindent">     Faz muito tempo<sup>1</sup>, quando os bichos ainda falavam, que esta história aconteceu.</p>`}</pre></div></div>
+
+<p>and the footnote itself is a paragraph that starts with the same <code>&lt;sup&gt;</code>:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<p class="nonindent"><sup>1 </sup>Faz… tempo <em>[It was a long time ago.]</em></p>`}</pre></div></div>
+
+<p>So where the <code>&lt;sup&gt;</code> sits tells you what the paragraph is. At the start, it is a footnote. In the middle, the paragraph points to one. I did not want the numbers stuck in the middle of the Portuguese, and I did not want to lose them either. So they come out of the text and go into a <code>refs</code> list on the paragraph.</p>
+
+<h3 class="pp-h3">João's newspaper ad</h3>
+
+<p>In <em>O alfaiate João</em>, the tailor puts an ad in the paper, and the book prints it as centered lines, one paragraph each. "JOÃO ALFAIATE, / DE BOM CORAÇÃO, / FAZ ESTE AVISO / À POPULAÇÃO". It rhymes. If I saved it as paragraphs it would read like twelve one-line paragraphs. So a centered line is saved as a <code>verse_line</code>.</p>
+
+<h3 class="pp-h3">"Pratice"</h3>
+
+<p>Each story ends with a practice section. The book spells that heading two ways, and puts it in two different tags:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<h5>L1 Practice- Prática</h5>\n<h5>L4 Pratice- Prática</h5>\n<p class="nonindent">L3 Pratice- Prática</p>\n<p class="nonindent">CC Pratice- Prática</p>`}</pre></div></div>
+
+<p>"Pratice" four times. Three of those are not even headings, just paragraphs. If I had searched for "Practice" in headings only, I would have lost the questions for half the readings.</p>
+
+<h2 class="pp-h2" id="where">Where the vocabulary goes</h2>
+
+<p>Before any script got written, there were three things to decide:</p>
+
+<ul>
+  <li>The vocabulary lists. Every reading has one, 352 words across all 14.</li>
+  <li>The practice questions on five of the readings.</li>
+  <li>The media examples page.</li>
+</ul>
+
+<p>For the first two I already had homes from P6-13. All the lição vocabulary went into <code>vocabulary.json</code>. And I had split the lição exercises out into their own row, P6-18, so they would all be pulled together later.</p>
+
+<p>My first answer was "keep them where they should be." That can be read two ways. One way: the words go to <code>vocabulary.json</code> with all the other words, the questions wait for P6-18 with all the other exercises, each one tagged with the reading it came from, and the readings file only gets the text. That's how it got read back to me, and that is not what I meant. I said it again, "they should be going where they're supposed to be going", and it still came back as split up.</p>
+
+<p>So I stopped and asked: where are they right now? On the reading page. The vocabulary sits right under the story, and the questions sit right under the vocabulary. That's the answer. They should live together:</p>
+
+<div class="pp-note">If you're reading something and the vocabulary is one place and the exercise is another place, that doesn't make any sense.</div>
+
+<p>You read the story, you look up a word, you answer the questions. They get used together, so they stay together. Each reading keeps its text, its footnotes, its vocabulary and its questions, all in <code>readings.json</code>. That breaks the pattern from P6-13 on purpose. The lição vocabulary is a word list you study on its own. This vocabulary is a glossary for one story.</p>
+
+<p>The media page was the easy one. I asked what the plan was for it. It's only clips, with nothing to read, so it goes to P6-16, the word audio row.</p>
+
+<h2 class="pp-h2" id="song">The song from Lição 18</h2>
+
+<p>One more thing was already waiting for this row. Back in P6-13, while I was sorting the leftover grammar tables, Lição 18 had a table that was not grammar at all. It was "Parabéns a você", the Brazilian happy birthday song. I filed it for the readings then, and now it was time to get it.</p>
+
+<p>I did not remember which table number it was, and I did not need to. Search every page in the book for a table with "Parab" in it:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`song = [(n, t) for n in sorted(epub.namelist()) if n.endswith(".xhtml") for t in re.findall(r"<table.*?</table>", epub.read(n).decode("utf-8"), re.S) if "Parab" in t]\nopen("/tmp/song.txt", "w").write("\\n".join(s[0] + "\\n" + s[1] for s in song))\n#    -> 334\nos.system("pbcopy < /tmp/song.txt")`}</pre></div></div>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`OEBPS/chapter-035-licao-18.xhtml\n<table>\n    <tbody>\n      <tr><td><strong>“Parabéns a você” – Happy Birthday to You</strong></td> </tr>\n      <tr><td>Parabéns a você</td> </tr>\n      <tr><td>Nesta data querida</td> </tr>\n      <tr><td>Muitas felicidades</td> </tr>\n      <tr><td>Muitos anos de vida</td> </tr>\n    </tbody>\n  </table>`}</pre></div></div>
+
+<p>One table, on one page. It becomes reading number 15, with the four lines saved as <code>verse_line</code>, the same as João's ad.</p>
+
+<h2 class="pp-h2" id="script">The script, and why BeautifulSoup this time</h2>
+
+<p>The preliminary lessons script was plain regular expressions, no BeautifulSoup. Those pages were flat: a heading, a sentence, a table, again and again. The readings are boxes inside boxes inside boxes, and on two pages the text is loose inside a box with no tag of its own. Matching that with a pattern would be a mess. Walking it as a tree is easy. So this one uses BeautifulSoup, which was already in the repo from the lições.</p>
+
+<p>It went in as a whole file, the same way as the last two rows:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`exit()\ncd ~/Developer/fsi-scraper\nmv ~/Downloads/ppp_readings.py scripts/ppp_readings.py`}</pre></div></div>
+
+<p>Every record gets the same fields, and the ones it does not use are <code>null</code>:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`FIELDS = ["reading", "kind", "order", "chapter", "author", "subtitle",\n          "section", "subsection", "exercise", "instruction", "number",\n          "type", "pt", "en", "refs"]`}</pre></div></div>
+
+<p><code>section</code> is what keeps a reading together. It is <code>text</code>, <code>vocabulary</code> or <code>practice</code>, so I can pull just the story, or just its words, or everything for one reading in the order the book prints it.</p>
+
+<h2 class="pp-h2" id="walk">How it walks a page</h2>
+
+<p>One <code>Reading</code> per page. It keeps a <code>base</code> record with every field, and as it walks down the page it updates where it is: which section, which exercise, which instruction. Every record it saves starts as a copy of that.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    def visit(self, el):\n        name = el.name\n        cls = el.get("class") or []\n        text = clean(el.get_text(" "))\n\n        if "chapter-title-wrap" in cls:\n            return\n        if "h5p-content" in cls or "h5p-iframe-wrapper" in cls:\n            self.boxes += 1\n            return\n        if name in ("h2", "h3", "h5"):\n            return self.heading(name, text)\n        if name == "ul":\n            for li in el.find_all("li"):\n                self.word(li)\n            return\n        if name == "p":\n            return self.paragraph(el, text)\n        if name == "div" and "textbox" in cls and not el.find(["p", "div", "ul", "h2", "h3", "h5"]):\n            # bare text box: festas / meio ambiente text, or a question list\n            return self.textbox(el)\n        self.walk(el)`}</pre></div></div>
+
+<p>For each piece of the page it asks: is this the title, an empty exercise box, a heading, a word list, a paragraph, or a shaded box with nothing but text in it? That last check is the one for holidays and the environment. If it is none of those, it is just another box, so it goes inside and asks again.</p>
+
+<p>The headings move the section along. "Vocabul" switches to vocabulary, and the practice pattern takes both spellings:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`PRACTICE = re.compile(r"Pra?c?tice- Prática")`}</pre></div></div>
+
+<h2 class="pp-h2" id="p">One paragraph tag, five jobs</h2>
+
+<p>On these pages a <code>&lt;p&gt;</code> can be story text, a footnote, a practice heading, an exercise label, a list of questions, or one stray sentence. So <code>paragraph()</code> checks them in order:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    def paragraph(self, el, text):\n        if not text:\n            return\n        if PRACTICE.search(text):                     # <p>L3 Pratice- Prática</p>\n            return self.set(section="practice", subsection=None)\n        sec = self.base["section"]\n\n        if sec == "practice":\n            m = LABEL.match(text)\n            if m:\n                rest = text[m.end():]\n                self.set(exercise=m.group(1), instruction=rest or None)\n                return\n            if el.find("br"):\n                return self.questions(lines(el))\n            if self.base["instruction"] is None:\n                return self.set(instruction=text)\n            return self.questions([text])\n\n        first = next((c for c in el.children\n                      if not (isinstance(c, NavigableString) and not c.strip())), None)\n        if isinstance(first, Tag) and first.name == "sup":\n            return self.footnote(el)\n\n        if sec == "vocabulary":                        # Portugal map note\n            return self.add("note", pt=text)\n\n        refs = [int(s.get_text()) for s in el.find_all("sup")\n                if s.get_text().strip().isdigit()]\n        for s in el.find_all("sup"):\n            s.decompose()\n        pt = clean(el.get_text(" "))\n        pt = re.sub(r" ([,.;:!?…])", r"\\1", pt)\n        style = el.get("style", "") + (el.parent.get("style", "") if el.parent else "")\n        kind = "verse_line" if "center" in style else "paragraph"\n        self.add(kind, pt=pt, refs=refs or None)`}</pre></div></div>
+
+<p>One small thing in there. When the <code>&lt;sup&gt;</code> comes out, BeautifulSoup joins the pieces around it with a space, so "Faz muito tempo<sup>1</sup>, quando" turns into "Faz muito tempo , quando". The <code>re.sub</code> line pulls the comma back.</p>
+
+<p>Here is a paragraph from <em>O pulo do gato</em> that points to two footnotes:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">json</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`{\n  "reading": "O pulo do gato",\n  "kind": "story",\n  "order": 3,\n  "chapter": "chapter-063-o-pulo-do-gato",\n  "author": null,\n  "subtitle": "Brazilian Folkloric Theme- Tema Folclórico Brasileiro",\n  "section": "text",\n  "subsection": null,\n  "exercise": null,\n  "instruction": null,\n  "number": 10,\n  "type": "paragraph",\n  "pt": "Começou então a mais estranha aula deste mundo: o Gato exibia todos os tipos de pulos que podia executar, e a aluna procurava imitá-lo da melhor maneira possível. Saltavam de um lado para outro, subiam às árvores e de lá pulavam para o chão, davam saltos de altura, de extensão, e o Gato mostrava que era de fato um mestre, mas a Onça não deixava de ser uma boa aluna; depois de algum tempo ja estava pulando quase tão bem quanto o professor.",\n  "en": null,\n  "refs": [4, 5]\n}`}</pre></div></div>
+
+<p>And footnote 4, the one it points to:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">json</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`{\n  "reading": "O pulo do gato",\n  "section": "text",\n  "number": 4,\n  "type": "footnote",\n  "pt": "não deixava de ser",\n  "en": "was really"\n}`}</pre></div></div>
+
+<p>(I cut that one down to the fields that matter. In the file it has all fifteen.)</p>
+
+<p>The questions split on <code>&lt;br/&gt;</code> and keep the number the book prints. Portugal's second exercise is "Escreva em português", and its four lines are English with no numbers, so those go in <code>en</code> instead of <code>pt</code>:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    def questions(self, qs):\n        for i, q in enumerate(qs, 1):\n            m = NUMBERED.match(q)\n            if m:\n                self.add("question", number=int(m.group(1)), pt=m.group(2))\n            else:                                       # English to translate\n                self.add("question", number=i, en=q)`}</pre></div></div>
+
+<h2 class="pp-h2" id="firstpass">The first pass missed two things</h2>
+
+<p>Before the script went into the repo, it ran against the fifteen pages I had copied out. The counts were right the first time: 571 records, 7 empty boxes. But a count does not tell you whether a typo fix actually fixed anything. So I checked every fix against the pages, and every word for missing English. Two things were wrong.</p>
+
+<h3 class="pp-h3">A typo fix that never ran</h3>
+
+<p>The Portugal page says "E o clima é clima é dos melhores". "Clima é" twice. My fix was written as <code>"e o clima é clima é dos melhores"</code>, with a lowercase e. The book has a capital E. So it matched nothing and changed nothing, quietly. The fix now starts at the word that is actually doubled:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    "clima é clima é dos melhores": "clima é dos melhores",`}</pre></div></div>
+
+<h3 class="pp-h3">A word with no English</h3>
+
+<p>Every vocabulary word has its English in square brackets. Except one, on the Portugal page:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<li>têxtil – textile</li>`}</pre></div></div>
+
+<p>A dash instead of brackets. The script already looked for <code>" – "</code> as a second way to split. It still came out with no English, because the space before that dash is a no-break space, not a normal one. The fix was to clean the text, which turns no-break spaces into normal ones, before trying to split it:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`def split_en(text):\n    """'pt [en]' -> (pt, en). Also takes 'pt – en' (têxtil)."""\n    text = clean(text)\n    if "[" in text:\n        pt, en = text.split("[", 1)\n        return clean(pt), clean(en.rsplit("]", 1)[0])\n    if " – " in text:\n        pt, en = text.split(" – ", 1)\n        return clean(pt), clean(en)\n    pt = clean(text)\n    return pt, MISSING_EN.get(pt)`}</pre></div></div>
+
+<p>The last line is for <code>forte</code>, on the diversity page. The book printed it with an empty space where the English goes. That one I filled in: <code>strong</code>.</p>
+
+<h2 class="pp-h2" id="typos">The book's typos</h2>
+
+<p>The readings had more typos than any part of the book so far. Some look like a scan of a printed page: <code>completarnente</code> for <code>completamente</code>, where an <code>m</code> got read as <code>rn</code>. Some are just slips. The one in <em>O único animal</em> changes the meaning: "o único que muda decor quando se envergonha", the only one who changes <em>decor</em> when he's embarrassed. It is <code>muda de cor</code>, changes color.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`TEXT_FIXES = {\n    "muda decor quando": "muda de cor quando",\n    "faz urn boneco infável": "faz um boneco inflável",\n    "Jodo começa": "João começa",\n    "Joao começou": "João começou",\n    "Joao casou": "João casou",\n    "ihe perguntou": "lhe perguntou",\n    "isso A Onça": "isso à Onça",\n    "nao me ensinou": "não me ensinou",\n    "tao bem quanto": "tão bem quanto",\n    "completarnente": "completamente",\n    "lentarnente": "lentamente",\n    "ser nem se lembrar": "sem nem se lembrar",\n    "o pão Iá fora": "o pão lá fora",\n    "depois de pass por": "depois de passar por",\n    "o ano todos": "o ano todo",\n    "alegria intense": "alegria intensa",\n    "seus problems sociais": "seus problemas sociais",\n    "clima é clima é dos melhores": "clima é dos melhores",\n    "entres as classes": "entre as classes",\n    "Como exemplos do primeiro caso temo o": "Como exemplos do primeiro caso temos o",\n    "com em uma pelada": "como em uma pelada",\n    "na cultural brasileira": "na cultura brasileira",\n    "[aboute, approximately]": "[about, approximately]",\n    "em palo": "em pêlo",\n}`}</pre></div></div>
+
+<p>Each fix carries a few words around the typo so it only touches that one spot. The last one is from the vocabulary of <em>O homem nu</em>: the story says "em pêlo", stark naked, and the word list printed it as "em palo".</p>
+
+<p>Everything else stays the way the book prints it. The dashes in front of the dialogue lines stay. So do the other missing accents, like <code>ja</code> and <code>portugues</code>, because those read fine and I did not want to start rewriting the book.</p>
+
+<h2 class="pp-h2" id="boxes">Seven boxes with nothing in them</h2>
+
+<p>P6-14 taught me what an empty exercise box looks like, so I knew to look. The readings have seven. Some are the same empty <code>div</code> as lesson 3. Two are a different shape, an <code>iframe</code> whose address is literally <code>denied:about:blank</code>:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<div class="h5p-iframe-wrapper">\n  <iframe id="h5p-iframe-90" class="h5p-iframe" data-content-id="90" style="height:1px" src="denied:about:blank" frameborder="0" scrolling="no"/>\n</div>`}</pre></div></div>
+
+<p>On the website those are interactive exercises. In the EPUB there is nothing there. The one that stands out is <em>O único animal</em>. Its whole practice section is one label, "L1.1 A.", and one empty box. So the first story has no questions at all.</p>
+
+<p>The script counts them and prints the count with each reading, so they show up every time it runs.</p>
+
+<h2 class="pp-h2" id="run">Running it</h2>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`python scripts/ppp_readings.py`}</pre></div></div>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{` 1. O único animal             35 paragraph, 1 interactive not in the EPUB\n 2. O alfaiate João            4 paragraph, 12 verse_line, 61 word, 29 question, 2 interactive not in the EPUB\n 3. O pulo do gato             14 paragraph, 7 footnote, 57 word, 14 question, 2 interactive not in the EPUB\n 4. O homem nu                 28 paragraph, 9 footnote, 78 word, 20 question, 1 interactive not in the EPUB\n 5. Capoeira                   3 paragraph, 15 word\n 6. O samba                    3 paragraph, 20 word\n 7. O futebol                  3 paragraph, 10 word\n 8. Portugal                   1 paragraph, 16 word, 1 note, 12 question\n 9. Candomblé                  1 paragraph, 6 word\n10. A diversidade brasileira   5 paragraph, 16 word, 8 question, 1 interactive not in the EPUB\n11. Jogo do Bicho              2 paragraph, 13 word\n12. A comida                   2 paragraph, 23 word\n13. As festas e os feriados    1 paragraph, 24 word\n14. O meio ambiente            1 paragraph, 13 word\n15. Parabéns a você            4 verse_line\n\n  word           352\n  paragraph      103\n  question        83\n  verse_line      16\n  footnote        16\n  note             1\n  total          571\n\nReadings: 15  Interactive practices not in the EPUB: 7\nWrote /Users/cravencraven/Developer/fsi-scraper/.cache/ppp/readings.json`}</pre></div></div>
+
+<p>Lines 13 and 14 are the ones to check: one paragraph each. The two pages that looked empty got read.</p>
+
+<p>Then commit and push:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`git add scripts/ppp_readings.py\ngit commit -m "P6-15: readings to readings.json"\ngit push`}</pre></div></div>
+
+<h2 class="pp-h2" id="next">What happened to it after</h2>
+
+<p><strong>The media page.</strong> Next I did P6-16, the word audio, and the first thing it checked was every MP3 in the EPUB against every MP3 already used in my JSON files:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`mp3 files in EPUB: 1634\nused in .cache/ppp/dialogues.json: 29\nused in .cache/ppp/vocabulary.json: 1605\nin EPUB, not used anywhere: 0\nL03 files in EPUB: 64\nL03 files not used: 0`}</pre></div></div>
+
+<p>Every lição 3 clip from that page was already matched in <code>vocabulary.json</code>. And nothing in the whole EPUB was unmatched. The 21 missing clips I had been chasing through two rows were never missing.</p>
+
+<p><strong>The exercises.</strong> When I got to P6-18, the lição exercises, I did them the same way as the readings: one record per question, and English sentences to translate go in <code>en</code>, like Portugal's. One thing I changed there. P6-18 had 92 empty boxes, and I decided each one gets a small record of its own instead of only a count in the printout, because a count in the printout is gone once the Terminal scrolls. The readings still only count their 7.</p>
+
+<p><strong>The loader.</strong> When I was deciding how the whole book would sit in the database, the example rows I looked at included a paragraph and a question from <em>O pulo do gato</em>. Each reading became its own lesson. This is the part of the loader that reads <code>readings.json</code>:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    # Readings, numbered by their place in the book.\n    for r in _read(folder, "readings"):\n        lesson("reading", r["order"], r["chapter"], r["reading"]).segments.append(\n            Segment(\n                kind=r["type"], spot=r["section"], pt=r["pt"], en=r["en"],\n                details=_details(r, {"reading", "order", "chapter", "section",\n                                     "type", "pt", "en"}),\n            ))`}</pre></div></div>
+
+<p>The <code>section</code> field I set up to keep a reading together became the segment's <code>spot</code>. So in the database a reading still has its text, its vocabulary and its practice in one place, the same as in the file. The database counted the same thing the script did: 15 readings, 571 segments, on my Mac and on the cluster.</p>
+
+<h2 class="pp-h2" id="notdone">What is not done</h2>
+
+<ul>
+  <li><strong>There is no English for the stories.</strong> The book only gives English for the footnotes and the vocabulary. The text itself is Portuguese only.</li>
+  <li><strong>Nothing to listen to.</strong> None of the readings have audio.</li>
+  <li><strong>Seven practices are missing</strong>, because the EPUB does not have them. They're only counted, not saved like the ones in P6-18.</li>
+  <li><strong>The script has to run from the repo folder.</strong> The paths to the EPUB and the JSON start from wherever you are, not from where the script is. The preliminary lessons script does not have that problem. This one does.</li>
+</ul>
+
+<h2 class="pp-h2" id="checklist">Final checklist</h2>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`# 1. Folder, venv, THEN Python\ncd ~/Developer/fsi-scraper\nsource .venv/bin/activate\npython -i scripts/ppp_helpers.py\n\n# 2. Count every page. A 0 is a question, not an answer\n#    (073 and 074 had 0 paragraphs and a whole reading each)\n\n# 3. Copy the full pages out and read them before writing anything\n#    open("/tmp/readings_raw.txt", "w").write(raw)\n#    os.system("pbcopy < /tmp/readings_raw.txt")\n\n# 4. Decide where things go before the script exists\n#    Things that get used together stay together\n\n# 5. Search the whole book for anything filed for this row\n#    (the song was a table in Lição 18)\n\n# 6. Check every typo fix actually matched something\n\n# 7. Run it, and read the lines that were 0 before\npython scripts/ppp_readings.py`}</pre></div></div>
+
+<p>Next in order on the roadmap is P6-16, the word audio.</p>
+
+<p><em>Português para principiantes</em> is by the University of Wisconsin–Madison, licensed CC BY-NC-SA 4.0.</p>
+
+<h2 class="pp-h2" id="links">Links</h2>
+
+<ul>
+  <li>Repo: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/scripts/ppp_readings.py">CravenCraven/fsi-scraper/scripts/ppp_readings.py</a></li>
+  <li>Repo: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/scripts/ppp_helpers.py">CravenCraven/fsi-scraper/scripts/ppp_helpers.py</a></li>
+  <li>Repo: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/src/fsi_scraper/load_ppp.py">CravenCraven/fsi-scraper/src/fsi_scraper/load_ppp.py</a></li>
+  <li>Full runbook with every command: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/docs/runbooks/fourteen-readings-and-a-birthday-song.md">CravenCraven/fsi-scraper/docs/runbooks/fourteen-readings-and-a-birthday-song.md</a></li>
+  <li>The book: <a href="https://wisc.pb.unizin.org/portuguese/">Português para principiantes</a></li>
+</ul>
