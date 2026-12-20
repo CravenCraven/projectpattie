@@ -1,0 +1,415 @@
+---
+title: "Four lessons before Lição 1"
+description: "P6-14: the four preliminary lessons of Português para principiantes, out of the EPUB and into one JSON file. I went in expecting recordings and found none. I started in the wrong folder, skipped a line, and found ten exercises that were never in the book."
+date: 2026-12-21
+category: devops
+homelab: brasil
+readTime: 19
+tags: ["python", "regex", "epub", "fsi-scraper", "homelab", "brasil"]
+draft: false
+---
+
+
+<div class="pp-meta"><span>devops</span> · December 21, 2026 · 19 min read</div>
+
+<h1 class="pp-title">Four lessons before Lição 1.<br/><em>112 tables, no audio, and ten exercises that were never in the book.</em></h1>
+
+<p class="pp-subtitle">P6-14: the four preliminary lessons of Português para principiantes, out of the EPUB and into one JSON file. I went in expecting recordings and found none. I started in the wrong folder, skipped a line, and found ten exercises that were never in the book.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">python</span>
+  <span class="pp-tag">regex</span>
+  <span class="pp-tag">epub</span>
+  <span class="pp-tag">fsi-scraper</span>
+  <span class="pp-tag">homelab</span>
+  <span class="pp-tag">brasil</span>
+</div>
+
+<div class="pp-toc">
+  <div class="pp-toc-label">// <span>what we're getting into</span></div>
+  <ol>
+    <li><a href="#start">How this started</a></li>
+    <li><a href="#wrong">Come to find out, I was not in the right place</a></li>
+    <li><a href="#find">Finding the four pages</a></li>
+    <li><a href="#look">Looking at lesson 1, and the line I skipped</a></li>
+    <li><a href="#audio">Where is the audio?</a></li>
+    <li><a href="#table">What one table looks like</a></li>
+    <li><a href="#four">Four lessons, four different things</a></li>
+    <li><a href="#choices">Three things I had to decide</a></li>
+    <li><a href="#script">Getting the script in</a></li>
+    <li><a href="#walk">How it reads a page</a></li>
+    <li><a href="#row">How it reads a row</a></li>
+    <li><a href="#firstpass">The first pass had three things wrong</a></li>
+    <li><a href="#odd">The tables that did not fit</a></li>
+    <li><a href="#typos">The book's typos</a></li>
+    <li><a href="#boxes">Ten boxes with nothing in them</a></li>
+    <li><a href="#run">Running it</a></li>
+    <li><a href="#next">What happened to it after</a></li>
+    <li><a href="#notdone">What is not done</a></li>
+    <li><a href="#checklist">Final checklist</a></li>
+    <li><a href="#links">Links</a></li>
+  </ol>
+</div>
+
+<h2 class="pp-h2" id="start">How this started</h2>
+
+<p>In <a href="/blog/pulling-30-lessons-out-of-an-epub/">the last post</a> I pulled the vocabulary and grammar out of all 30 lições of <em>Português para principiantes</em>. That was roadmap row P6-13, and it took three days. The next row is P6-14, and I thought it would be the easy one: the four lessons that come before Lição 1.</p>
+
+<p>The book calls them preliminary lessons. My roadmap row calls them "pronunciation (4 lessons)", because that is what I thought they were. A pronunciation section, in a book where almost every vocabulary word has a recording. So I expected clips. I even had a note from the vocabulary work saying about 21 word clips live somewhere outside the lições, "probably in the preliminary lessons or the readings".</p>
+
+<p>That note was wrong. So was the row name, mostly. This is the afternoon of December 16, in the order it happened.</p>
+
+<h2 class="pp-h2" id="wrong">Come to find out, I was not in the right place</h2>
+
+<p>Everything for this book lives in my <code>fsi-scraper</code> repo, and that name tripped me up. This is not the FSI course. That comes later on the roadmap. It is just the repo where the scripts are.</p>
+
+<p>My first try was not working, and I could not tell why. Come to find out, I was not even in the right place. I was sitting in a different folder with no venv on, pasting lines that started at <code>python -i</code>. The book was never going to open from there. So I exited out of everything and redid it from the top:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`cd ~/Developer/fsi-scraper\nsource .venv/bin/activate\npython -i scripts/ppp_helpers.py`}</pre></div></div>
+
+<p>The folder first, then the venv, then Python. The helpers file from P6-13 opens the EPUB as <code>epub</code>, so once the <code>&gt;&gt;&gt;</code> shows up, the book is already open.</p>
+
+<h2 class="pp-h2" id="find">Finding the four pages</h2>
+
+<p>All 30 lição pages have <code>-licao-</code> in the file name. So the question was what is left when you take those out:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`[n for n in epub.namelist() if n.endswith(".xhtml") and "-licao-" not in n]`}</pre></div></div>
+
+<p>That printed every page that is not a lição, all run together: the 30 dialogues, the readings, the cover, the copyright page, the table of contents. And scattered through the middle, these four:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`'OEBPS/front-matter-004-third-preliminary-lesson.xhtml'\n'OEBPS/front-matter-002-first-preliminary-lesson.xhtml'\n'OEBPS/front-matter-005-fourth-preliminary-lesson.xhtml'\n'OEBPS/front-matter-003-second-preliminary-lesson.xhtml'`}</pre></div></div>
+
+<p>Third, first, fourth, second. A zip file keeps its files in whatever order they went in, not in reading order. The book files these as front matter, numbers 002 to 005, right after the preface.</p>
+
+<p>I did stop and wonder if I was supposed to paste those names somewhere. I was not. That list is only a printout. The one path I needed was already inside the next line.</p>
+
+<h2 class="pp-h2" id="look">Looking at lesson 1, and the line I skipped</h2>
+
+<p>Same as with the lições, nothing gets written until I have looked at one page. Four lines: load the regex module, read the page, print its headings, count its tags.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`import re\npage = epub.read("OEBPS/front-matter-002-first-preliminary-lesson.xhtml").decode("utf-8")\nprint(re.findall(r"<h[1-4][^>]*>(.*?)</h[1-4]>", page, re.S))\nfor tag in ["table", "ul", "ol", "audio"]: print(tag, len(re.findall("<" + tag + r"[\\s>]", page)))`}</pre></div></div>
+
+<p>I pasted them one at a time, and I skipped the second one. The one that reads the page. So the third line failed, and I ran the fourth anyway and it failed the same way:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`Traceback (most recent call last):\n  File "<stdin>", line 1, in <module>\nNameError: name 'page' is not defined. Did you mean: 'pages'?`}</pre></div></div>
+
+<p>"Did you mean: pages?" is Python trying to help. <code>pages</code> is the list of lições from the helpers file. Close in spelling, not what I wanted. The fix was to paste the <code>page = ...</code> line and run the other two again.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`#    -> ['2', 'First Preliminary Lesson', 'Pronunciation of Brazilian Portuguese', 'Learning Objectives- Objetivos da Lição', 'Vowels- As vogais', 'Nasals- As vogais nasais', 'Diphthongs- Os ditongos', 'Oral diphthongs- Os ditongos orais', 'Nasal diphthongs- Os ditongos nasais', 'Consonants- As consoantes', 'Summary of the consonants of the Portuguese alphabet and their sound values in Brazilian Portuguese- Resumo das consoantes do alfabeto português e seus valores sonoros em português brasileiro', 'Practice i.1- Prática i.1']`}</pre></div></div>
+
+<p>The first "heading" is just <code>2</code>. That is the chapter number, which the book puts in a heading tag of its own. After that: vowels, nasals, diphthongs, consonants, a summary, and a practice. Then the counts:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`table 57\nul 2\nol 0\naudio 0`}</pre></div></div>
+
+<p>57 tables in one lesson. Lição 1 had 26. And zero audio tags.</p>
+
+<div class="pp-note"><strong>worth knowing:</strong> a <code>for</code> loop typed on one line at the <code>&gt;&gt;&gt;</code> prompt still needs Enter pressed twice. After the first Enter, Python sits at <code>...</code> waiting to see if there is more.</div>
+
+<h2 class="pp-h2" id="audio">Where is the audio?</h2>
+
+<p>Zero <code>&lt;audio&gt;</code> tags did not have to mean no audio. In the lições every clip is an MP3 inside an audio tag, but maybe here they were plain links. So I counted anything on the page that mentions an MP3 at all:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`print(len(re.findall(r"\\.mp3", page)))\n#    -> 0`}</pre></div></div>
+
+<p>Nothing. One lesson is not four, though, so I ran one line over all of them. For each page it prints the big headings, the tables, the audio tags and the MP3 links:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`for n in sorted(x for x in epub.namelist() if "preliminary-lesson" in x): p = epub.read(n).decode("utf-8"); print(n, len(re.findall("<h2", p)), len(re.findall("<table", p)), len(re.findall("<audio", p)), len(re.findall(r"\\.mp3", p)))`}</pre></div></div>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`OEBPS/front-matter-002-first-preliminary-lesson.xhtml 5 57 0 0\nOEBPS/front-matter-003-second-preliminary-lesson.xhtml 2 36 0 0\nOEBPS/front-matter-004-third-preliminary-lesson.xhtml 2 16 0 0\nOEBPS/front-matter-005-fourth-preliminary-lesson.xhtml 2 3 0 0`}</pre></div></div>
+
+<p>The last two columns are zero all the way down. 112 tables across four lessons, and not one recording.</p>
+
+<p>So this is a pronunciation section with nothing to listen to. The book describes each sound in words: <code>[a]</code> is "similar to the a of father", <code>[ɔ]</code> is "similar to English aw in law". That is how you teach pronunciation on paper, and this part of the book never got the recordings the vocabulary did.</p>
+
+<p>And the 21 stray clips? They were never here. When I got to P6-16, the word audio row, every MP3 in the EPUB was already matched to something. The note was a guess, and I had been carrying it around like a fact.</p>
+
+<h2 class="pp-h2" id="table">What one table looks like</h2>
+
+<p>To see a table I needed the real HTML, and 57 tables is too much to read off a terminal. So I wrote the first three to a file in <code>/tmp</code> and copied the file to my clipboard, without leaving Python:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`tables = re.findall(r"<table.*?</table>", page, re.S)\nopen("/tmp/prelim1.txt", "w").write("\\n\\n".join(tables[:3]))\n#    -> 1284\nimport os; os.system("pbcopy < /tmp/prelim1.txt")\n#    -> 0`}</pre></div></div>
+
+<p>The <code>1284</code> is how many characters got written. The <code>0</code> after <code>os.system</code> means the copy worked. After that it is just a paste. I did the same for the start of the Vowels section, to see what sits around a table:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`i = page.find("Vowels")\nopen("/tmp/prelim1.txt", "w").write(page[i:i+4000])\nos.system("pbcopy < /tmp/prelim1.txt")`}</pre></div></div>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<p class="indent">1.1 <strong>[a]</strong> the “front a,” the most common sound represented by the letter <strong>a</strong>. Similar to the <strong><em>a </em></strong>of <em>f<strong>a</strong>ther</em>.</p> <div class="textbox shaded">\n  <table>\n    <tbody>\n      <tr><td>h<strong>á</strong></td> <td>m<strong>á</strong></td> </tr>\n      <tr><td>c<strong>á</strong></td> <td>p<strong>á</strong></td> </tr>\n      <tr><td>l<strong>á</strong></td> <td>v<strong>á</strong></td> </tr>\n      <tr><td>d<strong>á</strong></td> <td>ch<strong>á</strong></td> </tr>\n    </tbody>\n  </table>\n</div>`}</pre></div></div>
+
+<p>That is the pattern for all of lesson 1:</p>
+
+<ul>
+  <li><strong>A sentence that names the sound.</strong> A number, the sound in square brackets, then a description.</li>
+  <li><strong>A shaded box with a table of example words.</strong> No English, no audio.</li>
+  <li><strong>The letter being practiced is in bold.</strong> In <code>h&lt;strong&gt;á&lt;/strong&gt;</code> the lesson is the <code>á</code>, not the word.</li>
+</ul>
+
+<p>That third one changed what gets saved. If I stripped the tags and kept only <code>há</code>, I would have a list of short words and no idea why they are in a list together. The bold is the lesson. So every record carries a <code>bold</code> list.</p>
+
+<h2 class="pp-h2" id="four">Four lessons, four different things</h2>
+
+<p>Lesson 1 had 57 tables and lesson 4 had 3. They could not all be built the same way. So I made an outline of all four pages: every heading, every sentence cut at 160 characters, and the first words of every table.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`out = []\nfor n in sorted(x for x in epub.namelist() if "preliminary-lesson" in x): p = epub.read(n).decode("utf-8"); out.append("=== " + n); out += [re.sub(r"<[^>]+>", "", m)[:160].strip() if not m.startswith("<table") else "TABLE " + " | ".join(re.sub(r"<[^>]+>", "", c) for c in re.findall(r"<td[^>]*>(.*?)</td>", m, re.S))[:160] for m in re.findall(r"<h[1-4].*?</h[1-4]>|<p[\\s>].*?</p>|<li.*?</li>|<table.*?</table>", p, re.S)]\nopen("/tmp/prelim_outline.txt", "w").write("\\n".join(out))\n#    -> 24947\nos.system("pbcopy < /tmp/prelim_outline.txt")`}</pre></div></div>
+
+<p>About 25,000 characters. Small enough to read top to bottom. Three lines from it, one each from lessons 2, 3 and 4:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`2.1 When the last syllable ends in a, e, o, or am, em with or without s, the stress falls on the second-last syllable:\nTABLE mesa | me-sa | contente | con-ten-te | baixos | bai-xos | aborrecem | a-bor-re-cem | arranjam | ar-ran-jam | homens | ho-mens | simples | sim-ples\n\n1. For words ending with a vowel (other than ão), add a final -s:\nTABLE mesa, mesas  | [table, tables] | contente, contentes | [content]\n\nThe following dialogues illustrate the different usages of “you” in Brazilian Portuguese:\nTABLE Bom dia, Teresa. | [Good morning, Teresa.] | – Bom dia, Paulo. | [-Good morning, Paulo.] | Como vai? | [How are you?] | – Vou bem, obrigada. E você? | [-Fine, t`}</pre></div></div>
+
+<p>So this is what the four lessons really are:</p>
+
+<table class="pp-table">
+  <thead><tr><th>Lesson</th><th>What it teaches</th><th>What its tables hold</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>The sounds of Brazilian Portuguese</td><td>57. Example words with the sound in bold, plus one big consonant summary</td></tr>
+    <tr><td>2</td><td>Syllables, stress and accent marks</td><td>36. A word next to its split, like <code>mesa</code> and <code>me-sa</code></td></tr>
+    <tr><td>3</td><td>Making nouns and adjectives plural</td><td>16. Singular and plural with English, like <code>mesa, mesas [table, tables]</code></td></tr>
+    <tr><td>4</td><td>How to say "you"</td><td>3. Short dialogues. The rest is paragraphs</td></tr>
+  </tbody>
+</table>
+
+<p>My roadmap row says "pronunciation". Lesson 1 is. Lesson 2 is close. Lessons 3 and 4 are grammar the book wanted out of the way before Lição 1. I named the row before I had opened a single one of these pages.</p>
+
+<h2 class="pp-h2" id="choices">Three things I had to decide</h2>
+
+<p>Three parts of these lessons could have gone to a different row. I decided before any script existed, because moving records between files later is worse than deciding now.</p>
+
+<ul>
+  <li><strong>The "pronounce these words" lists stay here.</strong> Lessons 1 and 2 each end with a list of words to say out loud, 39 in one and 35 in the other. They could have waited for P6-18 with the exercises. But they are word lists at the end of the pronunciation lessons, so they stay, marked as <code>practice_word</code>.</li>
+  <li><strong>The three dialogues in lesson 4 stay here.</strong> I already have a <code>dialogues.json</code> with the 30 lição dialogues. These three are examples inside a lesson about "you", so they stay with that lesson as <code>dialogue_line</code>.</li>
+  <li><strong>All the explanation text gets saved.</strong> Every word keeps the rule sentence that sits above its table, and every paragraph is saved as a <code>note</code>. Lesson 4 is almost all paragraphs. Without them there is no lesson 4.</li>
+</ul>
+
+<p>That last one I got right this time. In P6-13 I saved only the tables, marked it Done, and had to reopen it the next day because the explanations were missing. Here they went in from the start.</p>
+
+<p>And the same call as the grammar: one file, <code>prelim.json</code>, with a <code>type</code> field on every record.</p>
+
+<h2 class="pp-h2" id="script">Getting the script in</h2>
+
+<p>To write it I needed the pages in full, not an outline that cuts every line at 160 characters. Same trick, all four pages into one file and onto the clipboard:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`raw = "\\n".join("=== " + n + "\\n" + epub.read(n).decode("utf-8") for n in sorted(x for x in epub.namelist() if "preliminary-lesson" in x))\nopen("/tmp/prelim_raw.txt", "w").write(raw)\nos.system("pbcopy < /tmp/prelim_raw.txt")`}</pre></div></div>
+
+<p>About 85,000 characters. This script went in as a whole file, the way I finished the grammar one: the full <code>ppp_prelim.py</code> saved to Downloads, moved in, run once.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`mv ~/Downloads/ppp_prelim.py scripts/ppp_prelim.py`}</pre></div></div>
+
+<p>It does not use BeautifulSoup. Every look I took at these pages that afternoon was a regular expression at the prompt, and they all worked, so the script reads the pages the same way. It only needs what comes with Python: <code>re</code>, <code>html</code>, <code>json</code> and <code>zipfile</code>. It is 404 lines.</p>
+
+<h2 class="pp-h2" id="walk">How it reads a page</h2>
+
+<p>One pattern finds every piece of a page that matters, in the order it appears: a heading, a table, a paragraph, a list item, or one of the empty exercise boxes I will get to.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`BLOCK = re.compile(\n    r"<(h[1-4])[^>]*>(.*?)</h[1-4]>"\n    r"|<table.*?</table>"\n    r"|<p[\\s>].*?</p>"\n    r"|<li[\\s>].*?</li>"\n    r'|<div class="h5p-content"',\n    re.S,\n)`}</pre></div></div>
+
+<p>A table is matched whole, from <code>&lt;table</code> to <code>&lt;/table&gt;</code>. That matters because some cells have paragraphs inside them, and I do not want those picked up a second time as loose paragraphs. Then <code>walk</code> hands each piece to the right method:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    def walk(self):\n        for match in BLOCK.finditer(self.page):\n            block = match.group(0)\n            if block.startswith("<div"):\n                self.h5p += 1\n            elif match.group(1):\n                self.on_heading(match.group(1), match.group(2), block)\n            elif block.startswith("<table"):\n                self.table += 1\n                self.on_table(block)\n            elif block.startswith("<li"):\n                self.on_item(block)\n            else:\n                self.on_paragraph(block)\n        return self.records`}</pre></div></div>
+
+<p>As it walks, it remembers where it is: the last big heading, the last sub-heading, the last number it saw, like <code>1.1</code>, and the last sentence. When it reaches a table, that last sentence is the table's rule. That is how <code>há</code> knows it belongs to <code>[a]</code>.</p>
+
+<p>The bold letters come from one small function. It returns the bold pieces of a cell as a list, or nothing if the cell has none:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`def bold(fragment):\n    """The bold pieces of a cell, in order. Null when nothing is bold."""\n    parts = re.findall(r"<(?:strong|b)>(.*?)</(?:strong|b)>", fragment or "", re.S)\n    parts = [text(p).strip("-") for p in parts]\n    parts = [p for p in parts if p]\n    return parts or None`}</pre></div></div>
+
+<h2 class="pp-h2" id="row">How it reads a row</h2>
+
+<p>The lições needed a rule per table. I wrote down a decision for all 48 leftover tables by number. These lessons were regular enough that the cells can say what they are:</p>
+
+<ul>
+  <li>A cell followed by English in square brackets is a <strong>pair</strong>.</li>
+  <li>In lesson 3, if the Portuguese has a comma in it, it is a singular and a <strong>plural</strong>.</li>
+  <li>In lesson 2, a cell followed by the same word cut up with hyphens is a <strong>syllable</strong> split.</li>
+  <li>Anything else is an example <strong>word</strong>.</li>
+</ul>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    def read_row(self, row):\n        sound = None\n        if self.lesson == 1 and self.rule:\n            found = SOUND.search(self.rule)\n            sound = found.group(0) if found else None\n\n        i = 0\n        while i < len(row):\n            cell = row[i]\n            plain = text(cell)\n            nxt = row[i + 1] if i + 1 < len(row) else None\n            after = row[i + 2] if i + 2 < len(row) else None\n\n            if not plain:\n                i += 1\n\n            # Spanish, Portuguese, [English]  (lesson 3, the -n- trick)\n            elif after is not None and is_english(after) and "," in plain:\n                es = [p.strip() for p in plain.split(",", 1)]\n                pt = [p.strip() for p in text(nxt).split(",", 1)]\n                self.add(\n                    "plural", table=self.table, rule=self.rule,\n                    singular=pt[0], plural=pt[1], en=english(after),\n                    bold=bold(nxt), es_singular=es[0], es_plural=es[1],\n                )\n                i += 3\n\n            # Portuguese, [English]\n            elif nxt is not None and is_english(nxt):\n                if self.lesson == 3 and "," in plain:\n                    one, many = [p.strip() for p in plain.split(",", 1)]\n                    self.add(\n                        "plural", table=self.table, rule=self.rule,\n                        singular=one, plural=many, en=english(nxt),\n                        bold=bold(cell),\n                    )\n                else:\n                    self.add(\n                        "pair", table=self.table, rule=self.rule,\n                        pt=plain, en=english(nxt), bold=bold(cell),\n                    )\n                i += 2\n\n            # word, syl-la-bles\n            elif (self.lesson == 2 and nxt is not None\n                  and is_syllables(plain, text(nxt))):\n                self.add(\n                    "syllable", table=self.table, rule=self.rule,\n                    word=plain, syllables=text(nxt),\n                    bold=bold(cell), stressed=bold(nxt),\n                )\n                i += 2\n\n            else:\n                self.word_cell(cell, plain, sound)\n                i += 1`}</pre></div></div>
+
+<p>It moves through a row with <code>i</code>, and each kind of record uses up one, two or three cells. That is how a row with four cells, like this one from lesson 2, comes out as two records:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<tr><td>falou</td> <td>fa-<strong>lou</strong></td> <td>dizei</td> <td>di-<strong>zei</strong></td> </tr>`}</pre></div></div>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">json</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`{\n  "lesson": 2,\n  "section": "Syllabification and Stress- Silabificação e acentuação",\n  "subsection": "2. Stress- Acentuação",\n  "heading": null,\n  "number": "2.2",\n  "table": 10,\n  "type": "syllable",\n  "rule": "2.2 When the last syllable has any other form it receives the stress:",\n  "word": "falou",\n  "syllables": "fa-lou",\n  "bold": null,\n  "stressed": ["lou"]\n}`}</pre></div></div>
+
+<p>The bold in the split is the stressed syllable, so it is saved as <code>stressed</code>. Every record of the same type gets the same fields, and a field it does not use is <code>null</code>. The list of fields is one dictionary at the top of the file:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`FIELDS = {\n    "note": ["text"],\n    "word": ["rule", "sound", "word", "bold", "en"],\n    "syllable": ["rule", "word", "syllables", "bold", "stressed"],\n    "pair": ["rule", "pt", "en", "bold"],\n    "plural": ["rule", "singular", "plural", "en", "bold",\n               "es_singular", "es_plural"],\n    "consonant": ["letter", "variant", "sound", "when", "examples"],\n    "dialogue_line": ["dialogue", "line", "pt", "en", "bold"],\n    "practice_word": ["prompt", "word"],\n}`}</pre></div></div>
+
+<h2 class="pp-h2" id="firstpass">The first pass had three things wrong</h2>
+
+<p>Before the script went into the repo, it ran against the four pages I had copied out. All 112 tables got read on the first pass. But reading the records, three things were wrong, and none of them would have shown up in a count.</p>
+
+<h3 class="pp-h3">A 4 on the dialogues</h3>
+
+<p>The script carries a number forward until it sees a new one. In lessons 1 and 2 that is what I want, because every table under 1.1 is still 1.1. Lesson 4 has four numbered paragraphs, then a sentence, then three dialogues. So all 18 dialogue lines came out with <code>"number": "4"</code>, as if they were part of point 4. They are not. In lesson 4 a number now belongs only to its own paragraph:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`        if self.lesson == 4:\n            self.number = None          # 4: a number belongs to its own paragraph`}</pre></div></div>
+
+<h3 class="pp-h3">A hyphen in the stressed syllable</h3>
+
+<p>The book bolds the stressed syllable, and in one place the bold tag swallows the hyphen next to it: <code>&lt;strong&gt;or-&lt;/strong&gt;</code>. So <code>stressed</code> came out as <code>or-</code>. The hyphen is not part of the syllable. One <code>.strip("-")</code> in <code>bold()</code>.</p>
+
+<h3 class="pp-h3">One condition printed as two</h3>
+
+<p>The consonant summary says when each letter makes each sound. For <code>x</code>, the book broke one condition across two paragraphs:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<td><p class="nonindent">a) Initial.</p> <p class="indent">b) Before voiceless consonants.*</p> <p class="indent">c) After another consonant.</p> <p class="indent">d) Often between vowels (This is the most common</p> <p class="indent">pronunciation of <strong>x</strong> between vowels).</p></td>`}</pre></div></div>
+
+<p>Five paragraphs, four conditions. The first pass saved five:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`#    -> ['a) Initial.', 'b) Before voiceless consonants.*', 'c) After another consonant.', 'd) Often between vowels (This is the most common', 'pronunciation of x between vowels).']`}</pre></div></div>
+
+<p>The conditions all start with a letter and a bracket, <code>a)</code>, <code>b)</code>. So a line that does not start that way, in a cell where the first line does, is the rest of the line above it:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    @staticmethod\n    def pieces(cell, split_commas=False):\n        """A cell that may hold several lines -> a list. Null when empty."""\n        parts = re.findall(r"<p[^>]*>(.*?)</p>", cell, re.S) or [cell]\n        out = []\n        for part in parts:\n            plain = text(part)\n            if split_commas:\n                out += [p.strip() for p in plain.split(",")]\n            elif out and re.match(r"[a-z]\\)", out[0]) and not re.match(r"[a-z]\\)", plain):\n                out[-1] += " " + plain  # a condition the book broke over two lines\n            else:\n                out.append(plain)\n        out = [p for p in out if p]\n        return out or None`}</pre></div></div>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`#    -> ['a) Initial.', 'b) Before voiceless consonants.*', 'c) After another consonant.', 'd) Often between vowels (This is the most common pronunciation of x between vowels).']`}</pre></div></div>
+
+<h2 class="pp-h2" id="odd">The tables that did not fit</h2>
+
+<p>112 tables, and most of them read cleanly with those four rules. These are the ones that needed more.</p>
+
+<h3 class="pp-h3">The consonant summary</h3>
+
+<p>The last table in lesson 1 is the whole consonant alphabet: the letter, a variant number, the sound, when it sounds that way, and examples. Five columns, and it is the only table like it, so five columns is how the script spots it.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<tr><td><strong>c</strong></td> <td>1)</td> <td><strong>[s] </strong></td> <td>Before <strong>e</strong>, <strong>i</strong>.</td> <td><strong>c</strong>inema</td> </tr>\n<tr><td/><td>2)</td> <td><strong>[k] </strong></td> <td><p class="nonindent">a) Before <strong>a</strong>, <strong>o</strong>, <strong>u</strong>.</p> <p class="indent">b) Before another consonant.</p></td> <td><p class="nonindent"><strong>c</strong>ada</p> <p class="indent"><strong>c</strong>lasse</p></td> </tr>`}</pre></div></div>
+
+<p>The second row has an empty first cell, because it is still the letter <code>c</code>. So the letter gets carried down from the row above.</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    def consonant_table(self, rows):\n        letter = None\n        for row in rows:\n            if text(row[0]):\n                letter = text(row[0])\n            self.add(\n                "consonant", table=self.table,\n                letter=letter,\n                variant=text(row[1]).rstrip(")") or None,\n                sound=text(row[2]),\n                when=self.pieces(row[3]),\n                examples=self.pieces(row[4], split_commas=True),\n            )`}</pre></div></div>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">json</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`{\n  "lesson": 1,\n  "section": "Consonants- As consoantes",\n  "subsection": "Summary of the consonants of the Portuguese alphabet and their sound values in Brazilian Portuguese- Resumo das consoantes do alfabeto português e seus valores sonoros em português brasileiro",\n  "heading": null,\n  "number": null,\n  "table": 56,\n  "type": "consonant",\n  "letter": "c",\n  "variant": "2",\n  "sound": "[k]",\n  "when": ["a) Before a, o, u.", "b) Before another consonant."],\n  "examples": ["cada", "classe"]\n}`}</pre></div></div>
+
+<p>It comes out as 42 rows. The letter <code>x</code> has four of them.</p>
+
+<h3 class="pp-h3">The empty cell</h3>
+
+<p>That <code>&lt;td/&gt;</code> in the second row is a cell that closes itself. The cell pattern I used at the prompt for the outline was <code>&lt;td[^&gt;]&#42;&gt;(.&#42;?)&lt;/td&gt;</code>. It reads <code>&lt;td/&gt;</code> as the start of a cell and swallows the next cell as its contents. That did not matter for an outline. In the script it would have put the variant number where the letter goes, and everything after it one column to the left. So the script's pattern checks for the self-closing kind first:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`ROW = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S)\nCELL = re.compile(r"<td\\s*/>|<td(?:\\s[^>/]*)?>(.*?)</td>", re.S)`}</pre></div></div>
+
+<h3 class="pp-h3">The same word twice, with two sounds</h3>
+
+<p><code>sede</code> is in lesson 1 twice. Under 1.4, the closed <code>[e]</code>, it is printed as <code>sede [thirst]</code>. Under 1.6, the open <code>[ɛ]</code>, it is <code>sede [headquarters]</code>. Same spelling, different sound, different word. It is the only place in lesson 1 where the book gives English, and it has to, or the two would look like a mistake. So a word with a bracket after it keeps the English in <code>en</code>.</p>
+
+<h3 class="pp-h3">Syllables inside a word table</h3>
+
+<p>Rule 4.6 in lesson 1 is about vowels that do not make a diphthong, and its table shows the split in brackets: <code>dieta (di-e-ta)</code>. That is a syllable record sitting in the sounds lesson. Both of those cases are handled in the same place:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    def word_cell(self, cell, plain, sound):\n        # dieta (di-e-ta)\n        split = re.fullmatch(r"(\\S+) \\(([^)]*-[^)]*)\\)", plain)\n        if split:\n            self.add(\n                "syllable", table=self.table, rule=self.rule,\n                word=split.group(1), syllables=split.group(2),\n                bold=bold(cell), stressed=None,\n            )\n            return\n        # sede [thirst]\n        gloss = re.fullmatch(r"(.+?) \\[([^\\]]+)\\]", plain)\n        word, en = (gloss.group(1), gloss.group(2)) if gloss else (plain, None)\n        self.add(\n            "word", table=self.table, rule=self.rule, sound=sound,\n            word=word, bold=bold(cell), en=en,\n        )`}</pre></div></div>
+
+<h3 class="pp-h3">A syllable split with no hyphen</h3>
+
+<p>The test for a syllable row was "the second cell has a hyphen in it". Then there is <code>mau</code>, with <code>&lt;strong&gt;ma&lt;/strong&gt;u</code> next to it. One syllable, nothing to split. So a second cell that is the same as the word also counts:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`def is_syllables(word, split):\n    """True when \`split\` is \`word\` cut into syllables (accents may be dropped)."""\n    if "-" in split:\n        return True\n    return word == split and word != ""`}</pre></div></div>
+
+<h3 class="pp-h3">The Spanish trick</h3>
+
+<p>Lesson 3 has a tip for Spanish speakers: make the word plural in Spanish, then take out the <code>n</code>. <code>panes</code> becomes <code>pães</code>. The table shows the <code>n</code> crossed out:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<tr><td>mano, ma<span class="strike"><strong>n</strong></span>os</td> <td>mão, mão<strong>s</strong></td> <td><em>[hand, hands]</em></td> </tr>`}</pre></div></div>
+
+<p>Three cells per row instead of two. Those are saved as plurals like the others, with the Spanish in two extra fields:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">json</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`{\n  "lesson": 3,\n  "section": "Formation of Plurals of Nouns and Adjectives- Formação de plurais de substantivos e adjectivos",\n  "subsection": "2. Words ending in -ão form their plural by adding a -s or by changing -ão to -ães or -ões.",\n  "heading": null,\n  "number": "2",\n  "table": 2,\n  "type": "plural",\n  "rule": "**For those speakers of Spanish, a trick that generally will give the plural in Portuguese is to pluralize the equivalent in Spanish and then take out the -n-.",\n  "singular": "pão",\n  "plural": "pães",\n  "en": "bread, breads",\n  "bold": ["ães"],\n  "es_singular": "pan",\n  "es_plural": "panes"\n}`}</pre></div></div>
+
+<h3 class="pp-h3">Three tables in one box</h3>
+
+<p>Under rule 3.4 in lesson 2, one shaded box holds three tables with a line of text between each. I shortened the first and last here:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<div class="textbox shaded">\n  <table> ... irm<strong>ã</strong> ... alem<strong>ã</strong>es ... </table>\n  <p class="nonindent">\n    <em>BUT:</em>\n  </p>\n  <table>\n    <tbody>\n      <tr><td>bênç<strong>ã</strong>o</td> <td><strong>ben</strong>-ção</td> </tr>\n      <tr><td>órf<strong>ã</strong>o</td> <td><strong>or-</strong>não</td> </tr>\n    </tbody>\n  </table>\n  <p class="indent">\n    <em>or unless a syllable follows:</em>\n  </p>\n  <table> ... irm<strong>ã</strong>zinha ... </table>\n</div>`}</pre></div></div>
+
+<p>The words in the second table get <code>BUT:</code> as their rule, and the third gets "or unless a syllable follows:". That is what the book prints right above them, so that is what they keep. The number, 3.4, carries through all three, so they can still be found together.</p>
+
+<h3 class="pp-h3">One word sitting outside its table</h3>
+
+<p>Under rule 3.5, the cedilla, the word <code>içar</code> is a paragraph on its own, above the table it belongs with:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<p class="indent">3.5 The cedilla (ç) under c indicates pronunciation as [s]:</p> <div class="textbox shaded">\n  <p class="nonindent">içar</p>\n  <table>\n    <tbody>\n      <tr><td>a<strong>ç</strong>úcar</td> <td>des<strong>ç</strong>o</td> </tr>\n      <tr><td>fa<strong>ç</strong>o</td> <td/></tr>\n    </tbody>\n  </table>\n</div>`}</pre></div></div>
+
+<p>If the script treated it like any other paragraph, <code>içar</code> would become the rule for <code>açúcar</code>, <code>desço</code> and <code>faço</code>. So a paragraph that is one single word is saved as a word, and the rule above it stays the rule:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    def on_paragraph(self, block):\n        plain = text(block)\n        if not plain:\n            return\n        # 2/3.5: a lone word printed above its table belongs with that table\n        if " " not in plain and plain.isalpha() and self.rule:\n            self.add("word", rule=self.rule, word=plain, bold=bold(block))\n            return\n        if self.lesson == 4:\n            self.number = None          # 4: a number belongs to its own paragraph\n        self.see_number(plain)\n        self.add("note", text=plain)\n        self.rule = plain\n        if re.match(r"(Pronounce the following words|EXERCISE)", plain):\n            self.prompt = plain\n        else:\n            self.prompt = None`}</pre></div></div>
+
+<h2 class="pp-h2" id="typos">The book's typos</h2>
+
+<p>Same as the lições. When you pull out every word, you find every typo. These are fixed in the code, so they come out right every time the script runs:</p>
+
+<ul>
+  <li><code>avendia</code> should be <code>avenida</code></li>
+  <li><code>or-não</code> should be <code>or-fão</code>. It is the syllables of <code>órfão</code>, and the book typed an <code>n</code></li>
+  <li>the <code>[h]</code> sound is numbered <code>7.19</code>. It sits right after 5.18, so it is 5.19</li>
+  <li><code>[situations, situations]</code> should be <code>[situation, situations]</code></li>
+  <li><code>[months, months]</code> should be <code>[month, months]</code></li>
+  <li>two places where two bold words are printed with no space between them, like <code>unstressedsyllables</code></li>
+</ul>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`# Book typos, fixed on the raw page before anything is read.\nTEXT_FIXES = [\n    # lesson 1: two bold words printed with no space between them\n    ("<strong>unstressed</strong><strong>syllables</strong>",\n     "<strong>unstressed</strong> <strong>syllables</strong>"),\n    ("<strong>di/de</strong><strong>ti/te</strong>",\n     "<strong>di/de</strong> <strong>ti/te</strong>"),\n    # lesson 1: the [h] sound is numbered 7.19, it sits between 5.18 and the end\n    ('<p class="indent">7.19 ', '<p class="indent">5.19 '),\n    # lesson 3: English given as plural twice\n    ("[situations, situations]", "[situation, situations]"),\n    ("[months, months]", "[month, months]"),\n]\n\n# Book typos in single words, fixed after the tags are taken off.\nTYPOS = {\n    "avendia": "avenida",   # lesson 1, 5.8\n    "or-não": "or-fão",     # lesson 2, 3.4 (syllables of órfão)\n}`}</pre></div></div>
+
+<p>Everything else stays the way the book prints it. The dash in front of the second speaker's lines in the dialogues stays. So does the <code>&#42;</code> on <code>meses&#42;</code> and <code>ingleses&#42;</code>, which points at a footnote.</p>
+
+<h2 class="pp-h2" id="boxes">Ten boxes with nothing in them</h2>
+
+<p>Lesson 3 has a heading after almost every rule: Practice iii.1, Practice iii.2, all the way to Practice iii.10. In the outline, every one of them had nothing under it. My first thought was that my outline was dropping something. It was not. This is all the EPUB has:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">html</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`<h4>Practice iii.1- Prática iii.1</h4>\n</div> <div>\n  <div class="h5p-content" data-content-id="42"/>\n</div>`}</pre></div></div>
+
+<p>An empty box with an ID. On the book's website that box is an interactive exercise. The EPUB only kept the spot where it goes. So ten of this lesson's exercises were never in the book I have.</p>
+
+<p>The script does not pretend. It counts the boxes and prints the number next to lesson 3, so I see it every time it runs.</p>
+
+<h2 class="pp-h2" id="run">Running it</h2>
+
+<p>I stepped away for a while after the file went in. When I came back:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`python scripts/ppp_prelim.py`}</pre></div></div>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">text</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`Lesson 1:  630 records from 57 tables\nLesson 2:  235 records from 36 tables\nLesson 3:   49 records from 16 tables, 10 interactive practices not in the EPUB\nLesson 4:   25 records from 3 tables\n\n  word            519\n  note            124\n  syllable        107\n  practice_word    74\n  consonant        42\n  plural           39\n  dialogue_line    18\n  pair             16\n  total           939\n\nTables: 112 read of 112\nWrote /Users/cravencraven/Developer/fsi-scraper/.cache/ppp/prelim.json`}</pre></div></div>
+
+<p>939 records, the same number the test pass got. And 112 tables read of 112. That last line is the one I care about. The script keeps a list of any table that no rule matched and prints it by number. There were none.</p>
+
+<p>The commit went in at 4:02:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`git add scripts/ppp_prelim.py\ngit commit -m "P6-14: preliminary lessons to prelim.json"\ngit push`}</pre></div></div>
+
+<h2 class="pp-h2" id="next">What happened to it after</h2>
+
+<p>Two things from this small row kept showing up in the bigger ones.</p>
+
+<p><strong>The empty boxes.</strong> The readings in P6-15 had 7 of them. The lição exercises in P6-18 had 92. Because lesson 3 had already shown me what an empty box looks like, I knew to look for them before planning those rows, and not to count them as exercises I had.</p>
+
+<p><strong>The loader.</strong> The next morning P6-17 loaded the whole book into the corpus database. This is the part that reads <code>prelim.json</code>:</p>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">python</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`    # Preliminary lessons.\n    for r in _read(folder, "prelim"):\n        location, title = PRELIM_TITLES[r["lesson"]]\n        kind = "dialog" if r["type"] == "dialogue_line" else r["type"]\n        lesson("prelim", r["lesson"], location, title).segments.append(Segment(\n            kind=kind, spot=r["section"], pt=r.get("pt") or r.get("word"),\n            en=r.get("en"), text=r.get("text"), target_sound=r.get("sound"),\n            details=_details(r, {"lesson", "section", "type", "pt", "word", "en",\n                                 "text", "sound"}),\n        ))`}</pre></div></div>
+
+<p>Two of my choices from this afternoon got adjusted there. <code>dialogue_line</code> becomes <code>dialog</code>, so these 18 lines have the same kind as every other dialogue line in the database. And <code>sound</code> goes into its own column, <code>target_sound</code>, which the segments table already had for the FSI pronunciation drills. Everything else, the bold letters, the rule, the syllables, goes into the <code>details</code> box as is.</p>
+
+<p>The database counted the same thing the script did: 4 preliminary lessons, 939 segments, on my Mac and on the cluster.</p>
+
+<h2 class="pp-h2" id="notdone">What is not done</h2>
+
+<ul>
+  <li><strong>There is nothing to listen to.</strong> 519 example words and 74 practice words, and no recordings for any of them. When I build the Pronúncia tile, the sound has to come from somewhere else.</li>
+  <li><strong>Ten practices in lesson 3 are missing</strong>, because the EPUB does not have them.</li>
+  <li><strong>Twelve words have no <code>sound</code>.</strong> The sound comes from the square brackets in the rule sentence. The rule "at the end of a syllable, l is like English w" has no brackets, so <code>sound</code> is <code>null</code> for <code>mal</code>, <code>mel</code>, <code>sol</code> and the nine others under it.</li>
+  <li><strong>The row is still named "pronunciation".</strong> Two of the four lessons are not. I left the name alone, because the tracker keeps original names.</li>
+</ul>
+
+<h2 class="pp-h2" id="checklist">Final checklist</h2>
+
+<div class="pp-code"><div class="pp-code-head"><div class="pp-code-dots"><div class="pp-code-dot"></div><div class="pp-code-dot"></div><div class="pp-code-dot"></div></div><div class="pp-code-lang">bash</div><button class="pp-code-copy" onclick="navigator.clipboard.writeText(this.closest('.pp-code').querySelector('pre').textContent);this.textContent='copied!';setTimeout(()=>this.textContent='copy',1500)">copy</button></div><div class="pp-code-body"><pre>{`# 1. Folder, venv, THEN Python\ncd ~/Developer/fsi-scraper\nsource .venv/bin/activate\npython -i scripts/ppp_helpers.py\n\n# 2. Find the pages by what their names do NOT have\n#    [n for n in epub.namelist() if n.endswith(".xhtml") and "-licao-" not in n]\n\n# 3. Paste every line. page = ... comes before anything that uses page\n\n# 4. Count one page, then run the same count over every page\n#    tables, audio tags, and ".mp3" anywhere. One-line loop: Enter twice\n\n# 5. Too long for the terminal? Write it to /tmp and copy it\n#    open("/tmp/prelim1.txt", "w").write(...)\n#    os.system("pbcopy < /tmp/prelim1.txt")\n\n# 6. Decide where the in-between parts go before the script exists\n\n# 7. Read the records, not just the count. Then check the last line\npython scripts/ppp_prelim.py`}</pre></div></div>
+
+<p>Next in order on the roadmap is P6-15, the readings.</p>
+
+<p><em>Português para principiantes</em> is by the University of Wisconsin–Madison, licensed CC BY-NC-SA 4.0.</p>
+
+<h2 class="pp-h2" id="links">Links</h2>
+
+<ul>
+  <li>Repo: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/scripts/ppp_prelim.py">CravenCraven/fsi-scraper/scripts/ppp_prelim.py</a></li>
+  <li>Repo: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/scripts/ppp_helpers.py">CravenCraven/fsi-scraper/scripts/ppp_helpers.py</a></li>
+  <li>Repo: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/src/fsi_scraper/load_ppp.py">CravenCraven/fsi-scraper/src/fsi_scraper/load_ppp.py</a></li>
+  <li>Full runbook with every command: <a href="https://github.com/CravenCraven/fsi-scraper/blob/main/docs/runbooks/four-lessons-before-licao-1.md">CravenCraven/fsi-scraper/docs/runbooks/four-lessons-before-licao-1.md</a></li>
+  <li>The book: <a href="https://wisc.pb.unizin.org/portuguese/">Português para principiantes</a></li>
+</ul>
