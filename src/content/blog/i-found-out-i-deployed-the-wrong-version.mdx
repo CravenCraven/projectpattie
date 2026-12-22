@@ -1,0 +1,230 @@
+---
+title: "I Found Out I Deployed the Wrong Version"
+description: "I put my homelab status page on the internet, and then I found out it was the wrong version. It was 14 commits behind. Here's how I found the mistake and fixed it. Part 6: the deploy."
+tags: ["kubernetes", "rbac", "flux", "cloudflare-tunnel", "traefik", "gitops", "homelab"]
+date: 2026-12-21
+category: devops
+homelab: kubecraft
+series: "Homelab Status Dashboard"
+seriesOrder: 6
+readTime: 13
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · December 21, 2026 · 13 min read</div>
+
+<h1 class="pp-title">I found out I deployed<br/><em>the wrong version.</em></h1>
+
+<p class="pp-subtitle">I put my homelab status page on the internet, and then I found out it was the wrong version. It was 14 commits behind. Here's how I found the mistake and fixed it. Part 6: the deploy.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">kubernetes</span>
+  <span class="pp-tag">rbac</span>
+  <span class="pp-tag">flux</span>
+  <span class="pp-tag">cloudflare-tunnel</span>
+  <span class="pp-tag">traefik</span>
+  <span class="pp-tag">gitops</span>
+  <span class="pp-tag">homelab</span>
+</div>
+
+My status page is on the internet now, at [status.projectpattie.com](https://status.projectpattie.com), so you can go look at it.
+
+When I first put it up, though, it was the wrong version. The tiles at the top had my real numbers in them, but the lists and the app cards and the CPU chart were still from the mockup, and I didn't know that. It was like that for about ten minutes. The address worked and the top was real, so it looked fine. What gave it away was the version number. I'll show you how I found out, because that ended up being the most useful part of this whole phase.
+
+## Giving the app its own access
+
+Before this, the page only ran on my Mac, and it used my kubeconfig to read the cluster. That means it could do anything I can do. That's fine on my laptop, but I didn't want that for a page that anybody can open, so the first thing I did was give it its own access, and only for what it needs to read.
+
+In Kubernetes that takes three files. The ServiceAccount is basically a badge with the app's name on it. The ClusterRole is the list of things you're allowed to do. Then the ClusterRoleBinding is what gives that list to that badge, because having the same name on both of them doesn't connect them.
+
+Normally I'd copy one of my other apps, but I searched my repo and none of them had a ServiceAccount. I had never made one, so I started with the example in the Kubernetes docs. I pasted it in and didn't change anything at first, and that example is called `secret-reader`, because what it does is read secrets, and that's about the last thing I want a public page to be able to do. So I had to change that. This is what I ended up with:
+
+```yaml
+rules:
+- apiGroups: [""]
+  resources: ["nodes","pods"]
+  verbs: ["get", "list"]
+- apiGroups: ["batch"]
+  resources: ["cronjobs"]
+  verbs: ["get", "list"]
+```
+
+So it can look at my nodes, my pods and my cronjobs, and that's all it can do. It can't change them or delete them, and it can't see anything else. The cronjobs are in their own rule because they're in a different API group than the other two.
+
+I also had three typos in that file the first time I saved it. I forgot a closing quote on `"list"`, I didn't put a space after the dash on `- apiGroups`, and I spelled resources wrong.
+
+If you're wondering why it's a ClusterRole and not just a Role, it's because a Role only works inside of one namespace and nodes don't belong to a namespace.
+
+## Copying the rest from Mealie
+
+For the other files I used Mealie, which is my recipe app, since it was already running. I went through its files one by one and changed the names and took out what I didn't need. Mealie has storage and my page doesn't save anything, so I took all of that out. I also took out the line that makes Mealie stop the old pod before it starts the new one, since that's only there because two pods can't share that storage. This way the new pod starts first and the page stays up while I'm updating it.
+
+The part I got stuck on was the Prometheus address. On my Mac the app gets its numbers from `localhost:9090`, and that only works because I have a port-forward running. There isn't one in the cluster. Services find each other by name in there, so you have to use the service's name, and it looks like this:
+
+```
+http://<service>.<namespace>.svc:<port>
+```
+
+I put my own app's namespace and port in there, which was wrong, because the app needs to talk to Prometheus and not to itself. What I needed was already in the port-forward command I'd been running this whole project:
+
+```bash
+kubectl -n monitoring port-forward svc/prometheus-operated 9090
+```
+
+The namespace is `monitoring`, the service is `prometheus-operated` and the port is `9090`, so the address is `http://prometheus-operated.monitoring.svc:9090`.
+
+## Getting Flux to deploy it
+
+I had seven files, and when I went to push them GitHub rejected it, because there was a commit up there that my Mac didn't have. I push to that repo from more than one place, so that happens. I ran `git pull --rebase`, pushed again, and it went through.
+
+Nothing deployed though, because having the files on GitHub doesn't mean they're deployed. Flux only deploys the folders that are on its list, and I hadn't added mine to it. Mealie was already deploying, so I searched for that to find the list:
+
+```bash
+grep -rn "mealie" ~/Developer/homelab-kubecraft/apps --include=kustomization.yaml
+```
+
+It was in `apps/staging/kustomization.yaml`. I opened that up and added a line for my app, and when I ran `git diff` to check it, I saw that I had typed `../base/mealie` instead of my own app, so now Mealie was on there twice. All of my apps are in that file, and Kustomize doesn't like the same thing being listed twice, so that could've held up updates for all of them. I fixed the line, and then I ran the same kind of build that Flux does, but on my Mac, where it can't hurt anything, to make sure everything still worked before I pushed it:
+
+```bash
+kubectl kustomize apps/staging > /dev/null && echo "build OK"
+```
+
+It said `build OK`, so I pushed it. You can wait for Flux to pick it up by itself, but you can also make it go get it sooner, so that's what I did, and then I checked on the pod:
+
+```bash
+flux reconcile kustomization apps --with-source
+kubectl get pods -n status-dashboard
+```
+
+It said `1/1 Running`. That only tells you the app is running though. I still wanted to see if it could actually read anything, so I did a port-forward to it and opened up `/status`. It looked crazy, because it's just the raw data that the page uses, but the numbers were in there. CPU was 12%, memory was 33%, there were 79 pods and all 3 of my nodes were ready, and there weren't any nulls. The CPU and memory come from Prometheus, so I knew I had the address right, and the pods and nodes come from Kubernetes, so I knew the access was working too.
+
+## Putting it on the internet
+
+I don't have any ports open on my router. All of my public apps go through a Cloudflare tunnel, so my page had to go through there too. This is how somebody gets to it:
+
+1. They type in `status.projectpattie.com`.
+2. Cloudflare sends them down the tunnel.
+3. The tunnel sends them to Traefik.
+4. Traefik looks at the address they typed in and sends them to my app.
+
+So I needed to set up my page in both the tunnel and Traefik.
+
+For Traefik you need an Ingress, and I copied the one from Jellyfin because it doesn't have a login in front of it, and this page shouldn't have one either. I messed up two things in it. I had the address as `status-dashboard.projectpattie.com` when I wanted `status.projectpattie.com`, and I was missing the namespace. Without the namespace, the Ingress goes into `default`, and it can't find my app from there.
+
+The tunnel has its own list of addresses, and it reads it from top to bottom. The last line sends a 404 to anybody asking for an address that isn't on the list, so I had to put my two lines above that one.
+
+Then I needed a DNS record that points to my tunnel, and for that you need the tunnel's ID. I went to look for it in Cloudflare and I couldn't find my tunnel on that page. What I ended up doing was opening up the DNS record I already had for Grafana, because it has the same thing in it, and I copied it from there and made a new record called `status`. If you already have one app going through your tunnel, that's the easy way to do it.
+
+After that I restarted the tunnel so it would read the new list, and I opened up status.projectpattie.com and there it was, on the internet, running on my three old laptops.
+
+The tunnel tile did say 13/8, which was weird, because I only have 8 connections. I had just restarted it, so most likely it was still counting the old pods. It went back to 8/8 after a few minutes.
+
+## How I found out it was the wrong version
+
+I found out because the version I put on the internet was 14 commits behind what I had on GitHub, and those were the commits that put my real numbers on the page. I wasn't even looking for it.
+
+I had one card left to add, which was the card for the page itself. The card was already on the page but it didn't have any data, so I needed to add three lines to `apps.yaml`. That file is inside of the image, so to add the card I had to build a new image, and a new image needs a new version number. That's when the version I had running got checked against what was on GitHub.
+
+This is what I had in my deployment:
+
+```yaml
+image: ghcr.io/cravencraven/status-dashboard:0.1.0
+```
+
+I made that version three days before, and I had done a lot of work on the page after that. You can ask git what's missing from a version like this:
+
+```bash
+git log --oneline v0.1.0..main
+```
+
+That gives you all the commits that are on `main` but aren't in `v0.1.0`, and there were 14 of them. When you read through them it's things like "fill the Nodes list from /status" and "fill the Services list from /status" and "fill the CPU chart from /status". Those are the commits that put my real numbers on the page. None of them were in the version I put on the internet, so all of those parts were still showing the mockup.
+
+You can also check exactly which numbers were real. My script finds each spot on the page by its name, so if you look at the page from that version and pull out the names, you can see everything it was filling in:
+
+```bash
+git show v0.1.0:static/index.html | grep -o 'getElementById("[^"]*"' | sort -u
+```
+
+I got 10 names back, which was the seven tiles and the three pills up at the top. That's all that was live. The Nodes list, the Services list, the jobs, the app cards and the CPU chart weren't in there, so all of that was still the mockup.
+
+There were a few things on the page that gave it away too:
+
+- It said "Updated 12 seconds ago" and it never changed. The mockup says 12 seconds.
+- It said this page had been up 100% of the time, and I hadn't even set anything up to check it yet. It had only been on the internet for a few minutes.
+- It said Grafana had 7 pods, and it has 1.
+
+None of that looks wrong if you're just scrolling through the page, and that's why I didn't catch it when I opened it.
+
+I had already done the work to get the mockup numbers off of the page, that was all of [Part 4](/blog/my-status-page-broke-and-still-looked-perfect). It was all on GitHub, I just hadn't built a new version with it before I deployed. The image only has the code from when you tagged it, so it doesn't matter what's on `main` if that's not the version you're running.
+
+So I tagged `v0.2.0`, GitHub built it in 52 seconds, and I changed the version in my deployment and pushed it:
+
+```yaml
+image: ghcr.io/cravencraven/status-dashboard:0.2.0
+```
+
+Then all of the numbers on the page were mine, and it said 13 live apps where it said 12 before, because now it counts itself.
+
+If you're deploying something you built yourself, run that `git log` command first and see what comes back. I ran it after, and that's how I ended up with the wrong version on the internet. If you see a bunch of commits in there that you need, you're about to put out an old version.
+
+I also use a version number in that file and not `latest`, and I did that on purpose. If I had `latest` in there, I couldn't look at the file and know which version I'm running. With the number I could see exactly how old it was, I just hadn't looked.
+
+## Adding the page to Uptime Kuma
+
+I still wasn't done, because in the Services list the row for this page said "unknown", and it was right. Those percentages come from Uptime Kuma. It checks all of my apps, Prometheus collects that, and then my page gets it from Prometheus. I had never added this page to Uptime Kuma, so it didn't have anything to show.
+
+I went into Uptime Kuma, clicked on Add New Monitor, and put this in:
+
+| Field | What I put |
+|---|---|
+| Monitor Type | `HTTP(s)` |
+| Friendly Name | `This page` |
+| URL | `https://status.projectpattie.com/healthz` |
+
+The name has to be exactly the same as it is on the page, with the capital T, because that's how my page looks it up. If it's different, it's going to keep saying unknown.
+
+For the URL I used `/healthz`, which is something I made back in [Part 3](/blog/one-dead-port-forward-took-down-my-status-api), and all it does is answer that the app is ok. If I used `/status` it would have to go get all of the numbers every time it checks, and nobody would be looking at them.
+
+I saved it and waited a couple of minutes, and when I refreshed my page it said 100%.
+
+Then I turned off the Wi-Fi on my phone and opened the page that way, so I could see it like somebody who isn't in my house, and I scrolled all the way down to check everything, and it was all right except for one thing.
+
+The card for this page said the namespace was `status`, and it's really `status-dashboard`. That was left over from the mockup too. I fixed that, tagged `v0.2.1`, waited for the build, changed the version in my deployment and pushed it. That's all I have to do to update the page now, and none of it runs on my Mac anymore.
+
+All of the files and everything I ran are in the [runbook in my homelab repo](https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/status-dashboard-deploy.md), with the mistakes too.
+
+## Links
+
+- Runbook: [CravenCraven/homelab-kubecraft/docs/runbooks/status-dashboard-deploy.md](https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/status-dashboard-deploy.md)
+- Repo: [CravenCraven/homelab-kubecraft/apps/base/status-dashboard](https://github.com/CravenCraven/homelab-kubecraft/tree/main/apps/base/status-dashboard)
+- Repo: [CravenCraven/homelab-kubecraft/apps/base/status-dashboard/clusterrole.yaml](https://github.com/CravenCraven/homelab-kubecraft/blob/main/apps/base/status-dashboard/clusterrole.yaml)
+- Repo: [CravenCraven/homelab-kubecraft/apps/base/status-dashboard/deployment.yaml](https://github.com/CravenCraven/homelab-kubecraft/blob/main/apps/base/status-dashboard/deployment.yaml)
+- Repo: [CravenCraven/homelab-kubecraft/apps/base/status-dashboard/ingress.yaml](https://github.com/CravenCraven/homelab-kubecraft/blob/main/apps/base/status-dashboard/ingress.yaml)
+- Repo: [CravenCraven/status-dashboard/apps.yaml](https://github.com/CravenCraven/status-dashboard/blob/main/apps.yaml)
+- The page: [status.projectpattie.com](https://status.projectpattie.com)
+- Part 1: [Prometheus Was Running. Why Wasn't It Watching Anything?](/blog/prometheus-was-running-why-wasnt-it-watching-anything)
+- Part 2: [My Status Page Needed 21 Numbers](/blog/my-status-page-needed-21-numbers)
+- Part 3: [One Dead Port-Forward Took Down My Whole Status API](/blog/one-dead-port-forward-took-down-my-status-api)
+- Part 4: [My Status Page Broke and Still Looked Perfect](/blog/my-status-page-broke-and-still-looked-perfect)
+- Part 5: [One Image, Two CPU Types, and a Unicorn I Never Asked For](/blog/one-image-two-cpu-types-and-a-unicorn)
+
+Where to find the commands:
+
+- `git log --oneline v0.1.0..main`: [git log](https://git-scm.com/docs/git-log), Description, for the two dots
+- `git show v0.1.0:static/index.html`: [git show](https://git-scm.com/docs/git-show), Examples
+- `git diff`: [git diff](https://git-scm.com/docs/git-diff), Examples
+- `git tag` and pushing a tag: [Git Basics, Tagging](https://git-scm.com/book/en/v2/Git-Basics-Tagging), Sharing Tags
+- `grep -rn`, `grep -o` and `--include`: [GNU grep manual](https://www.gnu.org/software/grep/manual/grep.html), Command-line Options
+- `kubectl kustomize`: [kubectl kustomize](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/)
+- `kubectl port-forward`: [Use Port Forwarding to Access Applications in a Cluster](https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/)
+- `flux reconcile kustomization`: [flux reconcile kustomization](https://fluxcd.io/flux/cmd/flux_reconcile_kustomization/)
+
+Uptime Kuma: [louislam/uptime-kuma](https://github.com/louislam/uptime-kuma)
+
+Where to find the YAML:
+
+- ServiceAccount, ClusterRole and ClusterRoleBinding: [Using RBAC Authorization](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#clusterrole-example), ClusterRole example
+- The Prometheus address: [DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
+- Old pod first or new pod first: [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy), Strategy
+- Ingress: [Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/)
+- The tunnel's list and the 404 line: [Cloudflare Tunnel, Configuration file](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/configuration-file/)
