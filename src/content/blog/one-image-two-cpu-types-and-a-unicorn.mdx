@@ -1,0 +1,322 @@
+---
+title: "One Image, Two CPU Types, and a Unicorn I Never Asked For"
+description: "I packed my status page backend into a container and got GitHub to build it for both kinds of laptop in my cluster. It worked. Then, writing it up, I found a CPU emulator in my package list that I'd installed by typo. Part 5: the container and CI."
+tags: ["docker", "github-actions", "ghcr", "fastapi", "uv", "ci", "homelab"]
+date: 2026-12-18
+category: devops
+homelab: kubecraft
+series: "Homelab Status Dashboard"
+seriesOrder: 5
+readTime: 11
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · December 18, 2026 · 11 min read</div>
+
+<h1 class="pp-title">One image, two CPU types,<br/><em>and a unicorn I never asked for.</em></h1>
+
+<p class="pp-subtitle">I packed my status page backend into a container and got GitHub to build it for both kinds of laptop in my cluster. It worked. Then, writing it up, I found a CPU emulator in my package list that I'd installed by typo. Part 5: the container and CI.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">docker</span>
+  <span class="pp-tag">github-actions</span>
+  <span class="pp-tag">ghcr</span>
+  <span class="pp-tag">fastapi</span>
+  <span class="pp-tag">uv</span>
+  <span class="pp-tag">ci</span>
+  <span class="pp-tag">homelab</span>
+</div>
+
+In [Part 3](/blog/one-dead-port-forward-took-down-my-status-api) I built the backend for my homelab status page. It runs on my Mac with `uv run fastapi dev main.py` and hands back all 21 numbers. That's great for my Mac. It's useless for the cluster.
+
+So this part is about getting it out of my Mac. Pack it into an image, build that image for every laptop in the cluster, and put it somewhere Flux can grab it later.
+
+It was my first Dockerfile for my own app, and my first GitHub Actions workflow ever.
+
+## The plan
+
+Six steps:
+
+1. Make the Prometheus address a setting.
+2. Trim the packages.
+3. Write the Dockerfile.
+4. Build it and run it on my Mac.
+5. Get GitHub to build it for both CPU types and push it to GHCR.
+6. Tag a version.
+
+## Before you start
+
+- An app that runs locally (mine is FastAPI, run with uv)
+- Docker on your machine
+- A GitHub repo for the app
+- Two terminal tabs, and a third one ready, because a running container takes over a tab
+
+## Step 1: localhost isn't localhost anymore
+
+My backend asks Prometheus for numbers at `http://localhost:9090`. That works on my Mac because a port-forward answers there.
+
+Inside a container, `localhost` is the container itself. My port-forward isn't in there. Every Prometheus number would come back empty.
+
+The fix is an environment variable. The app reads the address when it starts, and if nobody sets it, it falls back to the one that works on my Mac:
+
+```python
+prometheus_url = os.getenv("PROMETHEUS_URL", "http://localhost:9090")
+```
+
+I practiced with a toy one first, `MY_NAME`. My first try, I typed the Python straight at the `$` prompt and got `bash: syntax error near unexpected token '('`. Bash doesn't read Python. Good to know which one is listening. The prompt tells you: `$` is bash, `>>>` is Python.
+
+Then it printed `Hello World` instead of my name, because I typed `My_Name` and set `MY_NAME`. Capitals matter, and there's no error. A wrong name just quietly gives you the default. Remember that one. A typo in `PROMETHEUS_URL` would look exactly the same.
+
+The part that actually clicked for me was how Python even knows the value. It doesn't reach back into the terminal. Every program starts with a list of names and values handed to it by whatever started it. `MY_NAME=Craven` in front of a command just adds a line to that list. A container gets a list like that too, and that's how the cluster will hand my app the real Prometheus address later.
+
+To prove the app really reads it, I ran a second copy with a wrong address on purpose:
+
+```bash
+PROMETHEUS_URL=http://localhost:9999 uv run fastapi dev main.py --port 8001
+```
+
+The services came back `null`. It's reading the setting.
+
+## Step 2: trim the packages (and add a unicorn)
+
+Everything you install ends up in the image. In Part 3 I installed `fastapi[standard]`, which is FastAPI's whole recommended bundle. `uv tree` showed 72 packages in my lock file, including stuff my app never touches, like `fastapi-cloud-cli`, `sentry-sdk` and OpenTelemetry.
+
+So I dropped the bundle and asked only for what the app uses: plain `fastapi`, plus `httpx`, `uvicorn` and `fastapi-cli` by name. The plan was three commands. Edit `pyproject.toml`, then:
+
+```bash
+uv add httpx uvicorn fastapi-cli
+uv sync
+```
+
+`uv add` asks for the three by name. `uv sync` takes out everything nobody asks for anymore. You need both, because `uv add` leaves the old packages sitting there.
+
+I ran `uv sync` first. It uninstalled 43 packages, and two of them were `uvicorn` and `fastapi-cli`, the ones I meant to keep. Nothing had asked for them by name yet. Fine. I ran `uv add`, it said 44 packages, and I expected 43. I figured my Mac was just a little different.
+
+It wasn't. When I read my repo back to write this post, my `pyproject.toml` said this:
+
+```toml
+"unicorn>=2.1.4",
+```
+
+Unicorn. Not uvicorn. I'd typed `uv add httpx unicorn fastapi-cli`, and `unicorn` is a real package on PyPI. It's a CPU emulator. uv installed it without blinking. That was the 44th package.
+
+Nothing broke, because `fastapi-cli` brings `uvicorn` along with it anyway. So the app ran fine the whole time, with a CPU emulator riding along in the image. In the step whose whole point was to keep stuff I don't use out of the image.
+
+The lesson: a typo doesn't always fail. If the wrong name exists, you get the wrong thing. Read `pyproject.toml` after every `uv add`.
+
+{/* CHECK WITH CRAVEN: if she fixed it tonight, add one line here about the fix. */}
+
+## The port that wouldn't let go
+
+Testing the smaller list should've taken a minute. Instead both of my server tabs said:
+
+```
+[Errno 48] Address already in use
+```
+
+Only one program can use a port. I stopped the old server in one tab, then typed my curl in that same tab and watched it blink at me. A server tab belongs to the server. Once I stopped it, nothing was answering.
+
+But even with both tabs stopped, port 8000 was still taken. So:
+
+```bash
+lsof -i :8000
+```
+
+That lists whatever has the port open. It was a Python process, `24049`, still listening on port 8000 (the Mac calls it `irdmi` in that output). Probably an old copy of the app from a tab I'd closed. `kill 24049` told it to stop.
+
+That freed the port. The server started on the smaller package list, and the numbers came back real.
+
+## Step 3: the Dockerfile
+
+Eight lines:
+
+```dockerfile
+FROM python:3.15-slim
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /uvx /bin/
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen
+COPY main.py apps.yaml ./
+COPY static ./static
+CMD ["uv", "run", "fastapi", "run", "main.py"]
+```
+
+What each line does:
+
+- **`FROM`** starts from the official Python 3.15 image. `slim` leaves out the tools a server doesn't need.
+- **`COPY --from=...uv`** copies the uv program out of uv's own image into mine. I pinned `0.13.13`, the same uv I use everywhere else. uv's Docker guide says to pin it.
+- **`WORKDIR /app`** is the folder everything happens in. My app opens `apps.yaml` and `static` by bare name, so it has to start in the folder that holds them.
+- **The package list goes in before the code.** Docker saves each step and reuses it if nothing changed. My code changes all the time. My package list doesn't. So a code change only redoes the last few steps, and the slow install gets reused.
+- **`uv sync --frozen`** installs exactly what's in `uv.lock`. The same versions I tested with.
+- **`CMD`** uses `fastapi run`, not `fastapi dev`.
+
+That last one matters. `fastapi dev` listens on `127.0.0.1`, which is only the machine itself. `fastapi run` listens on `0.0.0.0`, every address. Inside a container, `127.0.0.1` would mean nobody outside could ever reach it. And the brackets on `CMD` are on purpose too. FastAPI's container page says to always use that form so the app can shut down cleanly.
+
+## Step 4: build it and run it on my Mac
+
+```bash
+docker build -t status-dashboard .
+docker run --rm -p 8001:8000 status-dashboard
+```
+
+`-t` names the image. The dot at the end means "everything's in this folder," and yes, you need it. `--rm` throws the container away when I stop it. `-p 8001:8000` means port 8001 on my Mac goes to port 8000 inside the container. I used 8001 because my dev server was still on 8000.
+
+My first check failed:
+
+```
+curl: (7) Failed to connect to localhost port 8001 after 0 ms: Couldn't connect to server
+```
+
+Because I never ran `docker run`. I'd only built it. Once it was actually running:
+
+```json
+{"status":"ok"}
+```
+
+The container's log said `Starting FastAPI in production mode`, on `0.0.0.0:8000`, and showed my request coming in from `172.17.0.1`. That's Docker's own address on my Mac. My curl went in through the `-p`, and there it was arriving.
+
+I didn't bother with `/status` in the container. On my Mac it'd be all `null`. There's no kubeconfig in there and no port-forward, so neither source can answer. That's the safe failure from Part 3 doing its job. Real numbers happen inside the cluster.
+
+## Step 5: GitHub builds it for both laptops
+
+This was the step I expected the most surprises from. My cluster has two kinds of CPU. biggie-smalls is ARM. craventhegreat and dell-node are Intel. An image is built for one CPU type, so one image from my Mac wouldn't run everywhere.
+
+A GitHub Actions workflow builds it for both, on GitHub's machines, every time I push. It's one YAML file in a folder GitHub watches:
+
+```bash
+mkdir -p .github/workflows
+nvim .github/workflows/build.yml
+```
+
+I ran `mkdir`, forgot the `nvim` line, and couldn't figure out why I wasn't seeing an empty file. No output from `mkdir` means it worked. You just have to actually open the file.
+
+Here's the finished workflow:
+
+```yaml
+name: Build image
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+env:
+  IMAGE: ghcr.io/cravencraven/status-dashboard
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Work out the tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+```
+
+The pieces that were new to me:
+
+- **The image name is all lowercase.** My GitHub name is CravenCraven, but GHCR won't take capitals.
+- **`packages: write`** is what lets the job push an image. The token is `GITHUB_TOKEN`, and GitHub makes it for every run. I never created anything.
+- **QEMU** lets GitHub's Intel machine pretend to be ARM. That's how it builds the ARM image without an ARM machine.
+- **Buildx** is Docker's newer builder. Plain `docker build` does one CPU type. Buildx does both in one go.
+- **`platforms: linux/amd64,linux/arm64`** is the whole point. Intel and ARM.
+- **There's no checkout step.** The build action grabs the repo straight from Git by itself. I wasn't sure that was true until the run proved it.
+
+I typed this file one block at a time, and YAML indentation kept me honest. Look at the whole file when you're checking indentation, not a slice of it.
+
+I pushed, went to the Actions tab, and watched it. It said "Complete," which only means it finished. The green check is what means it worked. It was green. On the package page in GHCR I could see `linux/amd64` and `linux/arm64`. Both laptops covered.
+
+## Step 6: a version that never changes
+
+Every push to `main` overwrites `latest`. That's fine until you need to know which `latest` you're running, or go back to the last one. In the next part, Flux needs to point at an exact version.
+
+That's the `tags: ['v*']` trigger and the "Work out the tags" step. Push a git tag like `v0.1.0` and the metadata action turns it into an image tag `0.1.0` (it drops the `v`). Pushes to `main` still get `latest`.
+
+Getting that step into the file took me three tries:
+
+1. I put it at the very top of the file, under `name: Build image`. It's supposed to go above "Build and push." Build image, Build and push. Say them out loud. You see it.
+2. I moved it, and it landed under Build and push. In nvim, lowercase `p` pastes below. Capital `P` pastes above.
+3. Moved it again with capital `P`. Then the dash was one space off, so `0`, `x`, done.
+
+Order matters here because steps run top to bottom, and Build and push uses the tags this step works out. Also, the version I first had for the metadata action was `@v5`. Docker's own page uses `@v6`. Check the docs for the version, not your memory.
+
+Then the tag:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+My first push said `Everything up-to-date`. That's because I'd run plain `git push`, which doesn't send tags. `git push origin v0.1.0` sends it by name.
+
+The `v0.1.0` run: green, 1 minute 11 seconds. The build summary showed it built straight from my repo's Git address at that commit, which is the proof there's no checkout step needed. On the package page, `0.1.0` sat right next to `latest`.
+
+## Stuff that tripped me up, so it doesn't trip you up
+
+- **Inside a container, `localhost` is the container.** Anything your app finds at `localhost` on your machine has to become a setting.
+- **`fastapi dev` won't work in a container.** It only listens on `127.0.0.1`. Use `fastapi run`.
+- **`uv add`, then `uv sync`. In that order.** Sync removes whatever isn't asked for by name.
+- **Read your package list after you add things.** A typo can be a real package. Ask me how I know.
+- **`lsof -i :8000`** tells you exactly what's holding a port.
+- **Building isn't running.** `docker build` makes the image. `docker run` starts it.
+- **"Complete" isn't success.** Look for the green check.
+- **`git push` doesn't send tags.** `git push origin <tag>` does.
+- **Check the version number on the docs page.** Mine was one behind.
+
+## What's next
+
+The image builds itself for both CPU types on every push, and `v0.1.0` is a version Flux can point at. Nothing is running in the cluster yet.
+
+Next is Part 6: the read-only ServiceAccount, the manifests, Flux, and `status.projectpattie.com` going live.
+
+The full step by step, with every command and every mistake, is in the [runbook in my homelab repo](https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/status-dashboard-container.md).
+
+## Links
+
+- Part 1: [Prometheus Was Running. Why Wasn't It Watching Anything?](/blog/prometheus-was-running-why-wasnt-it-watching-anything)
+- Part 2: [My Status Page Needed 21 Numbers](/blog/my-status-page-needed-21-numbers)
+- Part 3: [One Dead Port-Forward Took Down My Whole Status API](/blog/one-dead-port-forward-took-down-my-status-api)
+- Part 4: [PART 4 TITLE](/blog/PART-4-SLUG)
+{/* CHECK WITH CRAVEN: fill in the Part 4 title and slug once the Part 4 post is written. */}
+- Repo: [CravenCraven/status-dashboard/Dockerfile](https://github.com/CravenCraven/status-dashboard/blob/main/Dockerfile)
+- Repo: [CravenCraven/status-dashboard/.github/workflows/build.yml](https://github.com/CravenCraven/status-dashboard/blob/main/.github/workflows/build.yml)
+- Repo: [CravenCraven/status-dashboard/pyproject.toml](https://github.com/CravenCraven/status-dashboard/blob/main/pyproject.toml)
+- Repo: [CravenCraven/status-dashboard/main.py](https://github.com/CravenCraven/status-dashboard/blob/main/main.py)
+- Runbook: [CravenCraven/homelab-kubecraft/docs/runbooks/status-dashboard-container.md](https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/status-dashboard-container.md)
+- [Environment Variables guide](https://tiangolo.com/guides/environment-variables/), Read env vars in Python
+- [FastAPI home page](https://fastapi.tiangolo.com/), the `standard` dependencies
+- [uv: Locking and syncing](https://docs.astral.sh/uv/concepts/projects/sync/), Handling of extraneous packages
+- [uv: Using uv in Docker](https://docs.astral.sh/uv/guides/integration/docker/), Installing uv and Installing a project
+- [FastAPI in Containers](https://fastapi.tiangolo.com/deployment/docker/), Use `CMD` Exec Form and Docker Cache
+- [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)
+- [docker container run](https://docs.docker.com/reference/cli/docker/container/run/), Publish or expose port
+- [GitHub Docs: Publishing Docker images](https://docs.github.com/en/actions/publishing-packages/publishing-docker-images), Publishing images to GitHub Packages
+- [Docker Docs: Multi-platform image with GitHub Actions](https://docs.docker.com/build/ci/github-actions/multi-platform/)
+- [Docker Docs: Manage tags and labels with GitHub Actions](https://docs.docker.com/build/ci/github-actions/manage-tags-labels/)
+- [docker/metadata-action](https://github.com/docker/metadata-action), `type=semver` and `is_default_branch`
+- [docker/build-push-action](https://github.com/docker/build-push-action), Git context
