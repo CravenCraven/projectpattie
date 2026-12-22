@@ -1,0 +1,176 @@
+---
+title: "My Status Page Broke and Still Looked Perfect"
+description: "I put live numbers on my homelab status page, one tile and one list at a time. Then one block of code landed in the wrong spot, the script stopped, and the page kept showing the mockup's made-up numbers like nothing was wrong. Part 4: the frontend."
+tags: ["javascript", "html", "fastapi", "neovim", "frontend", "homelab"]
+date: 2026-12-20
+category: devops
+homelab: kubecraft
+series: "Homelab Status Dashboard"
+seriesOrder: 4
+readTime: 11
+draft: false
+---
+
+<div class="pp-meta"><span>devops</span> · December 20, 2026 · 11 min read</div>
+
+<h1 class="pp-title">My status page broke<br/><em>and still looked perfect.</em></h1>
+
+<p class="pp-subtitle">I put live numbers on my homelab status page, one tile and one list at a time. Then one block of code landed in the wrong spot, the script stopped, and the page kept showing the mockup's made-up numbers like nothing was wrong. Part 4: the frontend.</p>
+
+<div class="pp-tags">
+  <span class="pp-tag">javascript</span>
+  <span class="pp-tag">html</span>
+  <span class="pp-tag">fastapi</span>
+  <span class="pp-tag">neovim</span>
+  <span class="pp-tag">frontend</span>
+  <span class="pp-tag">homelab</span>
+</div>
+
+In [Part 3](/blog/one-dead-port-forward-took-down-my-status-api) I built the backend for my status page. It has one endpoint, `/status`, and it sends back all 21 numbers the page needs.
+
+The page itself was still the mockup I picked, P2. It looked like a real dashboard, but every number on it was made up. 18% CPU, 47 pods, 13 live apps. So this part was about swapping every one of those for the real thing.
+
+I knew a little HTML and JavaScript going in. Not much.
+
+## How I thought about it
+
+In Part 3 I used a restaurant to keep FastAPI straight in my head, so I kept going with it. `/status` is the tray, and each number on it is a plate. The HTML page is the table, with a spot for every plate. The JavaScript is the waiter that takes plates off the tray and puts them in their spots.
+
+That's why my script's function is called `fillTray`.
+
+## Serving the page
+
+First the server had to hand out the page. FastAPI's Static Files page shows `app.mount`, which would put my page at `/static/index.html`. There's a tip at the top of that same page pointing to a newer way for frontends, so I used that one:
+
+```python
+app.frontend("/", directory="static")
+```
+
+It's one line at the bottom of `main.py`. The page shows up at `localhost:8000`, and `/status` and `/healthz` still work because FastAPI checks my own endpoints first.
+
+## The tiles
+
+The seven tiles across the top all went the same way. I'd find the mockup number in the HTML, check what the plate is called on `/status`, give the tile an `id`, and add three lines to the script. For memory, the lines were:
+
+```js
+const memory = tray.memory;
+document.getElementById("memory").textContent =
+  memory === null ? "unknown" : Math.round(memory * 100) + "%";
+```
+
+I learned to check the plate name with curl before reloading, because a wrong name doesn't throw an error. The tile just says `NaN%`.
+
+Finding things in my `index.html` was harder than I expected. The file keeps whole sections of the page on one line, so `grep -n "Cluster CPU"` printed pretty much the whole page. When I tried grabbing 300 characters around the label instead, I got `grep: maximum repetition exceeds 255`. The grep on a Mac stops at 255. With 250 it worked, and after that I used `grep -o` on this file so it only prints the match.
+
+I also typed my first script below `</body>` instead of above it. `:67m.` in nvim moved the `</body>` line down under it. I ended up using that move command a lot this phase.
+
+By the end of the first night, all seven tiles and the three pills at the top were live: CPU 11%, memory 29%, 69 pods, 3/3 nodes, 12 live apps, 0 restarts, uptime 99.4%.
+
+The tunnel tile needed a decision. The mockup says 4/4, but my tray only has one tunnel number, 8. I went with the count over a fixed 8 that I typed into the page, so it shows 8/8. If the number of connections ever changes, I'll change the 8 by hand.
+
+## The lists
+
+The lists needed loops, because each plate has several items on it.
+
+Nodes was first. Each node got two tags, one on the dot and one on the word "Ready", and the loop goes through the three nodes and fills them in. My first try at those lines ended up above the function instead of inside it. When I went to move them, I cut them and never pasted them back, so I had to type them again.
+
+All three of my nodes were up, so the page said Ready either way. To know the script was actually running, I checked the Live Apps pill. The mockup says 13 and my cluster has 12, so seeing 12 meant the script ran all the way through.
+
+Services had a naming problem. The plate gets its names from my Uptime Kuma monitors, so it says `LINKDING`, `paperless` and `Vault` while the page says Linkding, Paperless-ngx and Vaultwarden. Seven of the twelve didn't match. I didn't want to rename the monitors, because Prometheus would treat a renamed monitor as a new one and split its history. So I gave each row on the page a hidden label with the plate's name:
+
+```html
+<span data-service="LINKDING">Linkding</span>
+```
+
+I used `data-` instead of `id` because an id can't have spaces, and "Uptime Kuma" has one. One of my nvim commands for this didn't go in the first time, and I only had 10 of 13 tags. Running it again fixed it.
+
+Jobs is where I started writing the commands myself. The tags went fine. The loop took three tries. I pasted it without its first two lines, then the `for` line still said `data-service` from the Services loop, and then I typed `data-jobs` with an extra s. That last one doesn't cause an error. The loop just finds nothing and the badges keep showing the mockup's "OK", so it looks like it's working. I caught it by checking the file with grep instead of looking at the page.
+
+I did the Brasil cards myself too. My first three lines had three mistakes: I reused the name `jobs`, I used `data-brasil` when the tag was `data-app`, and I looked for `name` when that plate uses `title`. The Live Applications cards then used the same loop. Two pod counts went down: Paperless-ngx from 3 to 1 and Grafana from 7 to 1. That's on purpose, because back in Part 3 I decided each card only counts the app's own pods and not its database.
+
+The security checklist is something I typed into `apps.yaml` myself, so nothing measures it. To test it, I set one item to true and restarted the server, and it stayed yellow. I checked the file, the server and the page, and none of my edits had actually saved. I still don't know why. The second time it worked and turned green, and then I set it back to false, because that item isn't done yet.
+
+The CPU chart takes 145 readings from the last 24 hours and averages them into 16 bars. Mine came out almost flat. The mockup's bars climbed from left to right, so the flat chart was how I could tell it was really my data. My CPU was just steady all day.
+
+## When the page broke
+
+Next was making the page refresh itself every 30 seconds:
+
+```js
+setInterval(fillTray, 30000);
+```
+
+That line first landed below `</script>`, where it would never run, and `:173m171` moved it up.
+
+Then I added four lines to make "Updated 12 seconds ago" in the header real. I reloaded and it said "Updated 12 seconds ago", and it kept saying that. 12 seconds is what the mockup says.
+
+The four lines had gone in just below the `}` that closes `fillTray`, so they were outside the function. Out there, `tray` doesn't exist. The browser stopped the whole script with `tray is not defined` before it filled in anything. Every tile went back to the mockup's numbers: 18% CPU, 47 pods, 4/4 tunnel.
+
+And the page looked fine. There was nothing on it that said something was wrong. For a status page that's a real problem. It was showing a healthy cluster with numbers that weren't real.
+
+Moving the `}` down with `:170m174` fixed my four lines. But I also wanted to make sure the page couldn't do that again, so I did two things.
+
+First, I replaced eleven mockup numbers in the HTML with "unknown". Now even before the first fetch, nothing on the page is made up.
+
+Second, I wrapped the fetch in `try` and `catch`, so if the server can't be reached, the script uses an empty tray instead of stopping:
+
+```js
+let tray;
+try {
+  const reply = await fetch("/status");
+  tray = await reply.json();
+} catch {
+  tray = {};
+}
+```
+
+That also meant changing all 12 of my `=== null` checks to `== null`. An empty tray gives `undefined`, not `null`, and only `==` catches both.
+
+This block took me a few tries too. One paste went all over the place, and `:e!` threw away my unsaved changes so I could start over. Then I was missing `let tray;` and `try {`, which left a `catch` with nothing in front of it. Then `fetch` ended up just outside the `try`, and that's the one line that actually fails when the server is down.
+
+To test it, I stopped the server. Within 30 seconds everything on the page said unknown and the header said "Updated unknown." When I started the server again, the numbers came back on their own. I did the same for the Nodes list and the chart label, which were still saying Ready and Live when there was no data.
+
+## Cleaning up
+
+There was some mockup text left over:
+
+- The browser tab said "L layout in Wada #255 Night and sienna, balanced." Now it says `status.projectpattie.com`.
+- The Live Applications header said "Health from Prometheus." App health comes from Kubernetes, so I changed it.
+- Jellyfin's Visit button went to `#`. I opened jellyfin.projectpattie.com on my phone with Wi-Fi off to make sure it's public, then put the link in.
+- The Story in the footer was still a placeholder, so that got filled in.
+
+"unknown" was also too wide for the big tiles. It ran past the edge and got cut off. I could have made the font smaller, but I went with a long dash on those seven tiles instead. In nvim you type it with Ctrl+K, then `-`, then capital `M`. Everywhere else, "unknown" fits.
+
+When I went to check the dash, the page still said "Health from Prometheus," which I'd already fixed. The 30-second refresh only fetches `/status`, not the page, so my browser was still showing the old page. Cmd+Shift+R fixed it.
+
+## Checking it against the design
+
+Last, I put my page next to P2 on a full screen and at phone width and went through it top to bottom. It matched.
+
+If your window is about 1100 pixels wide or less, the Tunnel tile drops to its own row. The tile row uses `repeat(auto-fit, minmax(140px, 1fr))`, so each tile needs at least 140 pixels and the window decides how many fit.
+
+## What's next
+
+Every number on the page is live now, it refreshes on its own, and when it can't get a number it says unknown.
+
+Next is Part 5, the container.
+
+All the steps, with every command and every mistake, are in the [runbook in my homelab repo](https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/status-dashboard-frontend.md).
+
+## Links
+
+- Part 1: [Prometheus Was Running. Why Wasn't It Watching Anything?](/blog/prometheus-was-running-why-wasnt-it-watching-anything)
+- Part 2: [My Status Page Needed 21 Numbers](/blog/my-status-page-needed-21-numbers)
+- Part 3: [One Dead Port-Forward Took Down My Whole Status API](/blog/one-dead-port-forward-took-down-my-status-api)
+- Repo: [CravenCraven/status-dashboard/static/index.html](https://github.com/CravenCraven/status-dashboard/blob/main/static/index.html)
+- Repo: [CravenCraven/status-dashboard/main.py](https://github.com/CravenCraven/status-dashboard/blob/main/main.py)
+- Runbook: [CravenCraven/homelab-kubecraft/docs/runbooks/status-dashboard-frontend.md](https://github.com/CravenCraven/homelab-kubecraft/blob/main/docs/runbooks/status-dashboard-frontend.md)
+- [FastAPI: Static Files](https://fastapi.tiangolo.com/tutorial/static-files/) and [FastAPI: Frontend](https://fastapi.tiangolo.com/tutorial/frontend/), for `app.frontend`
+- [MDN: Using the Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
+- [MDN: HTMLElement.dataset](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/dataset), for the `data-` labels
+- [MDN: Array.prototype.find()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/find)
+- [MDN: setInterval()](https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval)
+- [MDN: try...catch](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch)
+- [MDN: Equality comparisons and sameness](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Equality_comparisons_and_sameness), for `==` and `===`
+- [MDN: repeat()](https://developer.mozilla.org/en-US/docs/Web/CSS/repeat), for why the Tunnel tile wraps
+- [Neovim: digraphs](https://neovim.io/doc/user/digraph.html), for the long dash
