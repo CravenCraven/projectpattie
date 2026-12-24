@@ -1,0 +1,58 @@
+---
+// One runbook. The text is a copy of the file on GitHub: see scripts/runbooks.mjs.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import { allPosts } from '../../lib/posts';
+import { runbookLabs } from '../../lib/runbooks';
+import '../../styles/runbook.css';
+
+export async function getStaticPaths() {
+  return (await getCollection('runbooks')).map((doc) => ({ params: { slug: doc.slug }, props: { doc } }));
+}
+
+const { doc } = Astro.props;
+const { Content } = await doc.render();
+const labs = await runbookLabs();
+const lab = labs.find((l) => l.key === doc.data.lab)!;
+const here = lab.groups.flatMap((g) => g.items).find((r) => r.slug === doc.slug)!;
+
+// The story: the post that links to this runbook. If several do, the one written closest to it.
+const gap = (d: Date) => Math.abs(d.valueOf() - doc.data.changed.valueOf());
+const story = (await allPosts())
+  .filter((p) => p.body.includes(`${doc.data.source}`) || p.body.includes(`/runbooks/${doc.slug}/`))
+  .sort((a, b) => gap(a.data.date) - gap(b.data.date))[0];
+const changed = doc.data.changed.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+---
+<BaseLayout title={`${here.title} — projectpattie;`} description={here.text || `A runbook from the ${lab.name}.`}>
+  <Fragment slot="head">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" />
+  </Fragment>
+  <div class="pg">
+    <nav class="nv" aria-label="Runbooks">
+      <a class="all" href="/runbooks/">All runbooks</a>
+      {labs.map((l) => (
+        <>
+          <p class="lb">{l.name.toLowerCase()}</p>
+          {l.groups.map((g) => (
+            <>
+              {g.name && <p class="gp">{g.name}</p>}
+              {g.items.map((r) => <a class:list={{ on: r.slug === doc.slug }} aria-current={r.slug === doc.slug ? 'page' : undefined} href={`/runbooks/${r.slug}/`}>{r.short}</a>)}
+            </>
+          ))}
+        </>
+      ))}
+    </nav>
+    <main class="ar">
+      <div class="ac">
+        <h1>{here.title}</h1>
+        <div class="facts">
+          <div><span>Homelab</span><br /><a href={lab.page}>{lab.name.split(' ')[0]}</a></div>
+          <div><span>Last changed</span><br />{changed}</div>
+          {story && <div><span>Story</span><br /><a href={`/blog/${story.slug}/`}>Read the post</a></div>}
+          <div><span>Source</span><br /><a href={doc.data.source}>View on GitHub</a></div>
+        </div>
+        <Content />
+      </div>
+    </main>
+  </div>
+</BaseLayout>

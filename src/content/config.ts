@@ -37,4 +37,15 @@ const demo = defineCollection({
   }),
 });
 
-export const collections = { blog, demo };
+// Copies of the runbooks on GitHub, written by scripts/runbooks.mjs.
+const runbooks = defineCollection({
+  type: 'content',
+  schema: z.object({
+    title: z.string(),
+    lab: z.enum(['kubecraft', 'brasil']),
+    changed: z.date(),
+    source: z.string().url(),
+  }),
+});
+
+export const collections = { blog, demo, runbooks };

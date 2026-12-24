@@ -1,86 +1,24 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PageHeader from '../../components/PageHeader.astro';
-import PostCard from '../../components/PostCard.astro';
-import { getCollection } from 'astro:content';
+import Panel from '../../components/Panel.astro';
+import PostList from '../../components/PostList.astro';
+import { allPosts, seriesIn, slugify } from '../../lib/posts';
 
 export async function getStaticPaths() {
-  const slugify = (s: string) =>
-    s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  const posts = await getCollection('blog', ({ data }) => !data.draft);
-  const seriesNames = [
-    ...new Set(posts.map(p => p.data.series).filter((s): s is string => !!s)),
-  ];
-  return seriesNames.map(name => ({
-    params: { series: slugify(name) },
-    props: { seriesName: name },
-  }));
+  return seriesIn(await allPosts()).map(({ name, parts }) => ({ params: { series: slugify(name) }, props: { name, parts } }));
 }
 
-const { seriesName } = Astro.props as { seriesName: string };
-
-const posts = (await getCollection('blog', ({ data }) => !data.draft))
-  .filter(p => p.data.series === seriesName)
-  .sort((a, b) => (a.data.seriesOrder ?? 0) - (b.data.seriesOrder ?? 0));
-
-// Every post in a series shares one category; use the first as the back-link.
-const category = posts[0]?.data.category ?? 'sysadmin';
+const { name, parts } = Astro.props;
+const category = parts[0].data.category;
 ---
-
-<BaseLayout title={`${seriesName} — projectpattie;`}>
-  <PageHeader path={`/category/${category}/series`} sub={`// ${category} · series`}>{seriesName}</PageHeader>
-  <div style="max-width:900px; margin:0 auto; padding:40px 24px 100px;">
-    <div class="series-count">{posts.length} part{posts.length > 1 ? 's' : ''} &middot; read top to bottom</div>
-
-    <div class="series-cards">
-      {posts.map((post, i) => (
-        <div class="series-row">
-          <div class="series-num">{String((post.data.seriesOrder ?? i + 1)).padStart(2, '0')}</div>
-          <div class="series-card-wrap">
-            <PostCard
-              title={post.data.title}
-              description={post.data.description}
-              slug={post.slug}
-              date={post.data.date}
-              category={post.data.category}
-              readTime={post.data.readTime}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
-  </div>
+<BaseLayout title={`${name} — projectpattie;`} description={`Every part of ${name}, in order.`} section={category}>
+  <main class="w">
+    <h1 class="rh sr">{name}</h1>
+    <a class="back" href={`/category/${category}/`}>back to {category}</a>
+    <div class="gap"><Panel title={`${parts.length} parts`}><PostList posts={parts} numbered /></Panel></div>
+  </main>
 </BaseLayout>
 
 <style>
-  .series-count {
-    color: var(--dimmer);
-    font-size: 11px;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    margin-bottom: 36px;
-    font-family: 'Source Code Pro', monospace;
-  }
-  .series-cards {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .series-row {
-    display: flex;
-    align-items: stretch;
-    gap: 14px;
-  }
-  .series-num {
-    flex-shrink: 0;
-    color: var(--a3);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 13px;
-    padding-top: 18px;
-    min-width: 24px;
-  }
-  .series-card-wrap {
-    flex: 1;
-    min-width: 0;
-  }
+  .rh.sr{font-size:clamp(38px,6.4vw,72px)}
 </style>

@@ -1,0 +1,9 @@
+---
+// A dark panel with its title on a lily pad. color: green, yellow or pink. flip leans the shadow the other way.
+interface Props { title: string; color?: 'green' | 'yellow' | 'pink'; flip?: boolean; class?: string }
+const { title, color = 'green', flip = false, class: cls } = Astro.props;
+---
+<section class:list={['st has', { odd: flip }, cls]}>
+  <h2 class:list={['hb', { y: color === 'yellow', p: color === 'pink' }]}>{title}</h2>
+  <div class="in"><slot /></div>
+</section>

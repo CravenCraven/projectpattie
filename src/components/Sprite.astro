@@ -1,0 +1,82 @@
+---
+// Small pixel drawings: one letter is one pixel, a dot is empty. px = how big each pixel is.
+interface Props { name: string; px?: number }
+const ink: Record<string, string> = { c: 'var(--cream)', f: 'var(--frogdk)', g: 'var(--frog)', k: 'var(--bg)', l: '#5a5248', o: 'var(--a4)', p: 'var(--a3)', v: '#2f6f6a', y: 'var(--a1)' };
+const art: Record<string, string[]> = {
+  frog: [
+    '.gg...gg.',
+    '.gkg.gkg.',
+    'ggggggggg',
+    'gpgggggpg',
+    'gggfffggg',
+    'ggcccccgg',
+    'ggcccccgg',
+    'fff...fff',
+  ],
+  flower: [
+    '..p..',
+    '.pyp.',
+    '..p..',
+    '..f..',
+    '.ff..',
+  ],
+  pad: [
+    '..gggg..',
+    '.gggggg.',
+    'ggggg..g',
+    'gggggg.g',
+    '.gggggg.',
+    '..gggg..',
+  ],
+  laptop: [
+    '.cccccccccc.',
+    '.cvvvvvvvvc.',
+    '.cvvgvvgvvc.',
+    '.cvggggggvc.',
+    '.cvgccccgvc.',
+    '.cvvvvvvvvc.',
+    '.cccccccccc.',
+    'cllllllllllc',
+    'cccccccccccc',
+  ],
+  terminal: [
+    'llllllllllll',
+    'lplylgllllll',
+    'vvvvvvvvvvvv',
+    'vgvvvvvvvvvv',
+    'vvgvvvvvvvvv',
+    'vgvvccccvvvv',
+    'vvvvvvvvvvvv',
+    'vvvvvvvvvvvv',
+    'llllllllllll',
+  ],
+  star: [
+    '.....yy.....',
+    '.....yy.....',
+    '....yyyy....',
+    'yyyyyyyyyyyy',
+    '.yyykyykyyy.',
+    '..yykyykyy..',
+    '..yyyyyyyy..',
+    '.yyyyooyyyy.',
+    '.yyo....oyy.',
+  ],
+  lock: [
+    '...cccccc...',
+    '..cc....cc..',
+    '..cc....cc..',
+    '.pppppppppp.',
+    '.pppppppppp.',
+    '.ppppkkpppp.',
+    '.ppppkkpppp.',
+    '.pppppppppp.',
+    '.pppppppppp.',
+  ],
+};
+const { name, px = 5 } = Astro.props;
+const rows = art[name];
+const [w, h] = [rows[0].length, rows.length];
+const rects = rows.flatMap((row, y) => [...row.matchAll(/([a-z])\1*/g)].map(m =>
+  `<rect x="${m.index}" y="${y}" width="${m[0].length + .02}" height="1.02" fill="${ink[m[1]]}"/>`)).join('');
+---
+<svg width={w * px} height={h * px} viewBox={`0 0 ${w} ${h}`} shape-rendering="crispEdges" aria-hidden="true" set:html={rects} />

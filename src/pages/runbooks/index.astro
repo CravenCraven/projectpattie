@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Panel from '../../components/Panel.astro';
+import { runbookLabs } from '../../lib/runbooks';
+const labs = await runbookLabs();
+---
+<BaseLayout title="runbooks — projectpattie;" description="Every runbook from both homelabs: the commands, the errors, and the fixes.">
+  <main class="w">
+    <h1 class="rh">Runbooks</h1>
+    {labs.map((lab, i) => (
+      <div class="gap">
+        <Panel title={lab.name} color={i ? 'yellow' : 'green'} flip={i % 2 === 1}>
+          <div class:list={['gs', { one: lab.groups.length === 1 }]}>
+            {lab.groups.map((g) => (
+              <div>
+                {g.name && <h3>{g.name}</h3>}
+                <ul>{g.items.map((r) => <li><a href={`/runbooks/${r.slug}/`}>{r.title}</a>{r.text && <p>{r.text}</p>}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </div>
+    ))}
+  </main>
+</BaseLayout>
+
+<style>
+  .gs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:26px 48px;padding-top:12px}
+  .gs h3{color:var(--a1);font-size:22px;margin-bottom:6px}
+  .gs li{padding:10px 0;border-bottom:1px solid var(--bd)}
+  .gs li a{font:700 19px/1.25 Grandstander,sans-serif;color:var(--head);text-underline-offset:4px}
+  .gs li p{font-size:15.5px;line-height:1.45;color:var(--dim);margin-top:3px}
+</style>

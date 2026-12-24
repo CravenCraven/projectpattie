@@ -6,39 +6,45 @@
     "text": "A status dashboard that lives on its own static site."
   },
   {
+    "area": "SECURITY",
+    "status": "BUILDING NOW",
+    "title": "Wazuh SIEM",
+    "text": "Security monitoring that watches all three nodes.",
+    "art": "eye"
+  },
+  {
     "area": "CI/CD",
     "status": "UP NEXT",
     "title": "GitHub Actions pipeline",
-    "text": "Test, build and scan the image, push it, then Flux deploys it. Nothing by hand."
+    "text": "Test, build and scan the image, push it, then Flux deploys it. Nothing by hand.",
+    "art": "pipeline"
   },
   {
     "area": "OBSERVABILITY",
     "status": "UP NEXT",
     "title": "Logs, alerts + uptime targets",
-    "text": "Loki for logs, alert rules that ping my phone through ntfy, and an uptime goal for each app in Grafana."
+    "text": "Loki for logs, alert rules that ping my phone through ntfy, and an uptime goal for each app in Grafana.",
+    "art": "bell"
   },
   {
     "area": "DATABASES + CLOUD",
     "status": "UP NEXT",
     "title": "Brazilian football stats",
-    "text": "Teams from Rio, São Paulo, Minas Gerais, Bahia, Ceará and Pernambuco. Postgres on CloudNativePG with tested restores, plus an AWS RDS copy built with Terraform."
+    "text": "Teams from Rio, São Paulo, Minas Gerais, Bahia, Ceará and Pernambuco. Postgres on CloudNativePG with tested restores, plus an AWS RDS copy built with Terraform.",
+    "art": "football"
   },
   {
     "area": "LINUX",
     "status": "UP NEXT",
     "title": "Ansible node setup",
-    "text": "Turn a fresh laptop into a ready k3s node: users, SSH hardening, firewall, updates."
-  },
-  {
-    "area": "SECURITY",
-    "status": "BUILDING NOW",
-    "title": "Wazuh SIEM",
-    "text": "Security monitoring that watches all three nodes."
+    "text": "Turn a fresh laptop into a ready k3s node: users, SSH hardening, firewall, updates.",
+    "art": "laptop"
   },
   {
     "area": "AUTOMATION",
     "status": "LATER",
     "title": "n8n PR review bot",
-    "text": "AI review on my own pull requests, plus Renovate auto-merging safe updates."
+    "text": "AI review on my own pull requests, plus Renovate auto-merging safe updates.",
+    "art": "review"
   }
 ]

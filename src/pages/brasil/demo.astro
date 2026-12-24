@@ -171,6 +171,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lift{transition:transform .35s ease}.lift:hover{transform:translateY(-6px) rotate(-.6deg)}
 
 #app{min-height:100vh}
+/* Roadmap: two rows of stations on wide screens, one vertical line on narrow ones */
+.lnv{display:none}
+@media (max-width:1000px){.lnh{display:none}.lnv{display:block}}
+/* Station sign: the pop-up that opens when a station is tapped */
+.sgn-bg{position:fixed;inset:0;z-index:50;padding:32px;background:rgba(17,47,44,.72);display:flex;align-items:flex-start;justify-content:center;box-sizing:border-box}
+.sgn{width:100%;max-width:1180px;max-height:100%;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+.sgn-top{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:24px;padding:18px 26px}
+.sgn-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start;padding:22px 26px}
+.sgn-num{width:92px;height:92px;font-size:50px}.sgn-name{font-size:60px}.sgn-count{font-size:64px}
+.sgn button:focus-visible,.lnh button:focus-visible,.lnv button:focus-visible{outline:3px solid #da525d;outline-offset:3px}
+@media (max-width:900px){.sgn-num{width:64px;height:64px;font-size:34px}.sgn-name{font-size:40px}.sgn-count{font-size:44px}}
+@media (max-width:760px){.sgn-bg{padding:0}.sgn{height:100%;outline:0!important;border-width:0!important}.sgn-cap{padding-left:16px!important;padding-right:16px!important}.sgn-top{flex-wrap:wrap;gap:6px 12px;padding:12px 16px}.sgn-num{width:48px;height:48px;font-size:26px}.sgn-name{font-size:32px}.sgn-count{font-size:32px}.sgn-ttl{order:4;flex:1 0 100%!important}.sgn-close{margin-left:auto}.sgn-cols{grid-template-columns:minmax(0,1fr);padding:16px}}
 </style>
 </head>
 <body>
@@ -181,9 +193,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 <svg aria-hidden="true" width="100%" height="100%" style="position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.22;z-index:5"><filter id="grainL"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix values="0 0 0 0 .07  0 0 0 0 .18  0 0 0 0 .17  0 0 0 .55 0"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#grainL)"></rect></svg>
 
 <sc-if value="{{ L.notes }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden"><sc-for list="{{ notes }}" as="nt" hint-placeholder-count="14"><svg class="note" viewBox="0 0 30 40" width="26" height="34" style="left:{{nt.x}};top:{{nt.y}};animation-delay:{{nt.d}}"><circle cx="9" cy="31" r="7" fill="{{nt.c}}"></circle><rect x="14" y="4" width="3" height="28" fill="{{nt.c}}"></rect><path d="M17,4 C24,6 28,10 26,18 C24,12 21,10 17,10 Z" fill="{{nt.c}}"></path></svg></sc-for></div></sc-if>
+<a href="/" style="display:flex;align-items:center;min-height:46px;padding:0 5%;background:{{c.s}};color:{{c.n}};font-weight:700;letter-spacing:1px;text-decoration:none">← BACK TO PROJECTPATTIE.COM</a>
 <header style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;padding:22px 5%;border-bottom:3px solid {{c.s}}">
   <a href="#" style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:26px;letter-spacing:2px;text-decoration:none">LABORATÓRIO BRASIL</a>
-  <nav style="display:flex;gap:22px;flex-wrap:wrap;font-weight:700;letter-spacing:1px;font-size:14px"><a href="#passo">WALKTHROUGH</a><a href="#experimente">TRY IT</a><a href="#deploy">HOW IT DEPLOYS</a><a href="#bateria">NODES</a><a href="#stack">STACK</a><a href="#escolhas">DECISIONS</a><a href="#broke">WHAT BROKE</a><a href="#estandartes">CAPSTONES</a><a href="#roteiro">ROADMAP</a><a href="#leituras">WRITE-UPS</a><a href="#repo">REPO</a><a href="https://projectpattie.com/kubecraft">KUBECRAFT LAB</a></nav>
+  <nav style="display:flex;gap:22px;flex-wrap:wrap;font-weight:700;letter-spacing:1px;font-size:14px"><a href="#passo">WALKTHROUGH</a><a href="#experimente">TRY IT</a><a href="#deploy">HOW IT DEPLOYS</a><a href="#bateria">NODES</a><a href="#stack">STACK</a><a href="#escolhas">DECISIONS</a><a href="#broke">WHAT BROKE</a><a href="#varal">CAPSTONES</a><a href="#roteiro">ROADMAP</a><a href="#leituras">WRITE-UPS</a><a href="#repo">REPO</a><a href="/kubecraft">KUBECRAFT LAB</a></nav>
 </header>
 
 <section style="padding:32px 5% 16px">
@@ -249,7 +262,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
   <div style="{{L.tiles}}">
 
-    <a href="https://projectpattie.com/brasil/01-tutor" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p0}}" data-p>
+    <a href="/brasil/01-tutor" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p0}}" data-p>
       <span style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};display:block"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: the yellow tram climbing Santa Teresa" style="display:block">
         <rect width="300" height="380" fill="{{c.n}}"></rect><circle cx="226" cy="74" r="40" fill="{{c.e}}"></circle>
         <path d="M0,300 L0,210 L300,110 L300,300 Z" fill="{{c.s}}"></path>
@@ -265,7 +278,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <span style="display:flex;flex-direction:column;gap:4px"><span style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:30px;letter-spacing:1px">TUTOR <span style="font-family:'Jost',sans-serif;font-weight:500;font-size:14px;letter-spacing:1px">· OPEN WEBUI + OLLAMA</span></span><span style="font-size:16px;line-height:1.5">Conversation practice against a local 7B model. Start the day talking, like the tram climbing the hill.</span><span style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px"><span style="width:12px;height:12px;border-radius:50%;background:{{c.s}}"></span>running</span></span>
     </a>
 
-    <a href="https://projectpattie.com/brasil/02-coach" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p1}}" data-p>
+    <a href="/brasil/02-coach" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p1}}" data-p>
       <span style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};display:block"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: Botafogo bay with sailboats and Sugarloaf" style="display:block">
         <rect width="300" height="380" fill="{{c.o}}"></rect><rect width="300" height="40" fill="{{c.n}}"></rect><rect y="56" width="300" height="16" fill="{{c.n}}"></rect>
         <path d="M150,200 C170,160 186,100 220,92 C250,88 262,150 280,200 Z" fill="{{c.s}}"></path><path d="M100,200 C116,176 132,160 150,162 C166,164 170,190 180,200 Z" fill="{{c.s}}"></path>
@@ -281,7 +294,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <span style="display:flex;flex-direction:column;gap:4px"><span style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:30px;letter-spacing:1px">COACH <span style="font-family:'Jost',sans-serif;font-weight:500;font-size:14px;letter-spacing:1px">· PYTHON CLI</span></span><span style="font-size:16px;line-height:1.5">Writing correction with typed error kinds. Botafogo's bay, Sugarloaf on the horizon, a quiet place to write.</span><span style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px"><span style="width:12px;height:12px;border-radius:50%;background:transparent;border:2px solid {{c.s}};box-sizing:border-box"></span>planned</span></span>
     </a>
 
-    <a href="https://projectpattie.com/brasil/03-fichas" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p2}}" data-p>
+    <a href="/brasil/03-fichas" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p2}}" data-p>
       <span style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};display:block"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: the Sugarloaf cable car crossing from Urca" style="display:block">
         <rect width="300" height="380" fill="{{c.e}}"></rect><circle cx="70" cy="80" r="34" fill="{{c.o}}"></circle>
         <path d="M0,300 L0,250 C30,220 50,190 80,186 C110,184 120,230 140,300 Z" fill="{{c.s}}"></path>
@@ -296,7 +309,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <span style="display:flex;flex-direction:column;gap:4px"><span style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:30px;letter-spacing:1px">FICHAS <span style="font-family:'Jost',sans-serif;font-weight:500;font-size:14px;letter-spacing:1px">· ANKI EXPORT</span></span><span style="font-size:16px;line-height:1.5">Decks generated from the corpus, with audio. Up the mountain one cable car, one card, at a time.</span><span style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px"><span style="width:12px;height:12px;border-radius:50%;background:transparent;border:2px solid {{c.s}};box-sizing:border-box"></span>planned</span></span>
     </a>
 
-    <a href="https://projectpattie.com/brasil/04-giria" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p3}}" data-p>
+    <a href="/brasil/04-giria" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p3}}" data-p>
       <span style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};display:block"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: Madureira samba school at night, flags and the big surdo drum" style="display:block">
         <rect width="300" height="380" fill="{{c.s}}"></rect>
         <g fill="{{c.o}}"><circle class="blink" cx="40" cy="40" r="3"></circle><circle class="blink" cx="250" cy="30" r="3" style="animation-delay:-.4s"></circle><circle class="blink" cx="150" cy="60" r="2.5" style="animation-delay:-.8s"></circle><circle class="blink" cx="270" cy="96" r="2.5" style="animation-delay:-1.1s"></circle><circle class="blink" cx="96" cy="26" r="2" style="animation-delay:-.2s"></circle></g>
@@ -329,7 +342,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <span style="display:flex;flex-direction:column;gap:4px"><span style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:30px;letter-spacing:1px">MÚSICA <span style="font-family:'Jost',sans-serif;font-weight:500;font-size:14px;letter-spacing:1px">· NAVIDROME</span></span><span style="font-size:16px;line-height:1.5">Email code, then demo / 1234. Under the arches, where the music never stops.</span><span style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px"><span style="width:12px;height:12px;border-radius:50%;background:{{c.s}}"></span>running · public</span></span>
     </a>
 
-    <a href="https://projectpattie.com/brasil/06-livros" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p5}}" data-p>
+    <a href="/brasil/06-livros" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p5}}" data-p>
       <span style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};display:block"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: the Real Gabinete library in Centro, shelves rising to a stained glass ceiling" style="display:block">
         <rect width="300" height="380" fill="{{c.s}}"></rect>
         <path d="M70,20 L230,20 L230,70 L70,70 Z" fill="{{c.o}}"></path>
@@ -356,7 +369,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <span style="display:flex;flex-direction:column;gap:4px"><span style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:30px;letter-spacing:1px">LIVROS <span style="font-family:'Jost',sans-serif;font-weight:500;font-size:14px;letter-spacing:1px">· AUDIOBOOKSHELF</span></span><span style="font-size:16px;line-height:1.5">Podcasts and audiobooks. Centro's old reading rooms, shelves climbing to stained glass.</span><span style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px"><span style="width:12px;height:12px;border-radius:50%;background:transparent;border:2px solid {{c.s}};box-sizing:border-box"></span>planned</span></span>
     </a>
 
-    <a href="https://projectpattie.com/brasil/07-video" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p6}}" data-p>
+    <a href="/brasil/07-video" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p6}}" data-p>
       <span style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};display:block"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: Cinelândia, the Theatro Municipal dome and a lit cinema marquee" style="display:block">
         <rect width="300" height="380" fill="{{c.o}}"></rect>
         <path d="M60,150 C60,80 240,80 240,150 Z" fill="{{c.s}}"></path><rect x="140" y="56" width="20" height="30" fill="{{c.s}}"></rect><circle cx="150" cy="50" r="10" fill="{{c.e}}"></circle>
@@ -372,7 +385,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <span style="display:flex;flex-direction:column;gap:4px"><span style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:30px;letter-spacing:1px">VÍDEO <span style="font-family:'Jost',sans-serif;font-weight:500;font-size:14px;letter-spacing:1px">· JELLYFIN</span></span><span style="font-size:16px;line-height:1.5">Films, with transcript breakdown tooling. Cinelândia, downtown's old movie-palace square.</span><span style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px"><span style="width:12px;height:12px;border-radius:50%;background:transparent;border:2px solid {{c.s}};box-sizing:border-box"></span>planned</span></span>
     </a>
 
-    <a href="https://projectpattie.com/brasil/08-grafana" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p7}}" data-p>
+    <a href="/brasil/08-grafana" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p7}}" data-p>
       <span style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};display:block"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: Maracanã stadium from above with a scoreboard of bars" style="display:block">
         <rect width="300" height="380" fill="{{c.n}}"></rect>
         <g fill="{{c.s}}"><rect x="22" y="96" width="6" height="40"></rect><rect x="272" y="96" width="6" height="40"></rect><rect x="12" y="88" width="26" height="10"></rect><rect x="262" y="88" width="26" height="10"></rect></g>
@@ -397,7 +410,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <span style="display:flex;flex-direction:column;gap:4px"><span style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:30px;letter-spacing:1px">GRAFANA <span style="font-family:'Jost',sans-serif;font-weight:500;font-size:14px;letter-spacing:1px">· KUBE-PROMETHEUS-STACK</span></span><span style="font-size:16px;line-height:1.5">Node and pod metrics, k3s-adjusted scrape config. Every number on the scoreboard.</span><span style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px"><span style="width:12px;height:12px;border-radius:50%;background:transparent;border:2px solid {{c.s}};box-sizing:border-box"></span>planned</span></span>
     </a>
 
-    <a href="https://projectpattie.com/brasil/09-ollama" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p8}}" data-p>
+    <a href="/brasil/09-ollama" class="poster" style="text-decoration:none;display:flex;flex-direction:column;gap:12px;{{T.p8}}" data-p>
       <span style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};display:block"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: Christ the Redeemer on Corcovado above the clouds" style="display:block">
         <rect width="300" height="380" fill="{{c.e}}"></rect><rect width="300" height="60" fill="{{c.o}}"></rect><rect y="76" width="300" height="20" fill="{{c.o}}"></rect>
         <path d="M60,300 C90,240 120,170 150,160 C180,170 210,240 240,300 Z" fill="{{c.s}}"></path>
@@ -835,32 +848,58 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
 </section>
 
-<section id="estandartes" style="padding:40px 5% 48px;{{L.secA}}">
-  <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;border-bottom:3px solid {{c.s}};padding-bottom:10px;margin-bottom:24px">
-    <h2 style="margin:0;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:64px;letter-spacing:2px;line-height:1">ESTANDARTES</h2>
-    <span style="font-size:18px">Capstones. Each phase ends with one thing that proves it works end to end. These are the banners I'm carrying.</span>
-  </div>
-  <div class="hang2" style="border:3px solid {{c.s}};background:{{c.s}};color:{{c.n}};padding:22px 26px 34px;margin-bottom:34px;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),50% 100%,0 calc(100% - 22px));display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center">
-    <span style="background:{{c.o}};color:{{c.s}};padding:4px 12px;font-weight:700;letter-spacing:2px;font-size:13px">★ MAIN CAPSTONE</span>
-    <span style="flex:1 1 420px;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:30px;line-height:1.1">{{capMain.cap}}</span>
-    <span style="font-weight:700;font-size:15px">{{capMain.count}} done</span>
-  </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:40px 24px">
-    <sc-for list="{{ caps }}" as="cp" hint-placeholder-count="17">
-      <div style="display:flex;flex-direction:column;align-items:stretch">
-        <div aria-hidden="true" style="height:10px;background:{{c.s}};border-radius:5px;margin:0 -8px"></div>
-        <div class="hang" style="animation-delay:{{cp.dl}}">
-          <div style="background:{{cp.bg}};color:{{cp.fg}};border:3px solid {{c.s}};border-top:0;box-shadow:inset 0 10px 0 {{c.e}};padding:24px 18px 44px;clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),50% 100%,0 calc(100% - 26px));display:flex;flex-direction:column;gap:8px;min-height:250px">
-            <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap"><span style="background:{{cp.tagBg}};color:{{cp.tagFg}};padding:3px 9px;font-weight:700;letter-spacing:2px;font-size:12px">{{cp.tag}}</span><span style="border:2px solid {{cp.fg}};padding:2px 8px;font-weight:700;letter-spacing:1px;font-size:11px">{{cp.status}}</span></div>
-            <div style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:40px;line-height:1">{{cp.n}}</div>
-            <div style="font-weight:700;letter-spacing:1px;font-size:14px">{{cp.nameU}}</div>
-            <div style="font-size:16px;line-height:1.45">{{cp.cap}}</div>
-            <div style="margin-top:auto;font-size:13px;font-weight:700">{{cp.count}}</div>
-          </div>
+<section id="varal" style="{{L.secA}}">
+<div style="background:{{c.n}};color:{{c.s}};font-family:Jost,sans-serif;font-size:18px;line-height:1.5;padding:48px 5%"><div style="display:flex;align-items:baseline;gap:6px 18px;flex-wrap:wrap;border-bottom:3px solid {{c.s}};padding-bottom:10px;margin-bottom:32px"><h2 style="margin:0;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:64px;letter-spacing:2px;line-height:1">NO VARAL</h2><span>Little books on a clothesline, the way cordel is sold. Each one is a project, with the capstone it is working toward.</span></div>
+<div style="position:relative;padding-top:20px"><svg viewBox="0 0 1000 40" width="100%" height="40" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;top:0;left:0"><path d="M0,6 Q500,34 1000,6" fill="none" stroke="{{c.s}}" stroke-width="4" vector-effect="non-scaling-stroke"></path></svg><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:40px 34px">
+<div style="display:flex;flex-direction:column;gap:12px"><div class="hang" style="animation-delay:0s;position:relative;padding-top:24px"><span aria-hidden="true" style="position:absolute;top:-14px;left:50%;margin-left:-9px;width:18px;height:46px;background:{{c.e}};border:3px solid {{c.s}};box-sizing:border-box;z-index:1"></span><div style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};box-shadow:7px 7px 0 {{c.s}}"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: the Lapa Arches at night with the tram crossing on top" style="display:block">
+        <rect width="300" height="380" fill="{{c.s}}"></rect><circle cx="230" cy="70" r="30" fill="{{c.o}}"></circle><circle cx="242" cy="62" r="26" fill="{{c.s}}"></circle>
+        <rect x="0" y="150" width="300" height="16" fill="{{c.n}}"></rect>
+        <g fill="{{c.n}}"><path d="M0,166 L56,166 L56,300 L44,300 L44,222 A16,16 0 0,0 12,222 L12,300 L0,300 Z"></path><path d="M56,166 L116,166 L116,300 L104,300 L104,222 A18,18 0 0,0 68,222 L68,300 L56,300 Z"></path><path d="M116,166 L176,166 L176,300 L164,300 L164,222 A18,18 0 0,0 128,222 L128,300 L116,300 Z"></path><path d="M176,166 L236,166 L236,300 L224,300 L224,222 A18,18 0 0,0 188,222 L188,300 L176,300 Z"></path><path d="M236,166 L300,166 L300,300 L284,300 L284,222 A18,18 0 0,0 248,222 L248,300 L236,300 Z"></path></g>
+        <g class="tramx"><g transform="translate(220,0)"><rect x="-30" y="126" width="60" height="24" rx="6" fill="{{c.e}}"></rect><rect x="-22" y="131" width="12" height="9" fill="{{c.s}}"></rect><rect x="-4" y="131" width="12" height="9" fill="{{c.s}}"></rect><rect x="14" y="131" width="10" height="9" fill="{{c.s}}"></rect></g></g>
+        <g fill="{{c.o}}"><path d="M40,60 l0,-26 l14,-4 l0,26" stroke="{{c.o}}" stroke-width="3" fill="none"></path><circle cx="36" cy="60" r="6"></circle><circle cx="50" cy="56" r="6"></circle></g>
+        <rect y="300" width="300" height="80" fill="{{c.e}}"></rect>
+        <text x="150" y="345" text-anchor="middle" font-family="Big Shoulders Display" font-weight="900" font-size="46" letter-spacing="8" fill="{{c.s}}">LAPA</text>
+        <text x="150" y="368" text-anchor="middle" font-family="Jost" font-weight="700" font-size="12" letter-spacing="3" fill="{{c.s}}">05 · MÚSICA</text>
+      </svg></div></div><h3 style="margin:8px 0 0;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:36px;line-height:1;letter-spacing:1px">MÚSICA</h3><span style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px"><span style="width:13px;height:13px;border-radius:50%;box-sizing:border-box;border:3px solid currentColor;background:currentColor"></span>running, public</span><p style="margin:0;font-size:17px">Samba, MPB and choro, playing from my house. It has its own tunnel, two logins in front of it, and not one open port on my router.</p><span style="display:flex;flex-wrap:wrap;gap:6px 22px;font-weight:700"><a href="https://musica.projectpattie.com" style="padding:4px 0">Listen</a><a href="/blog/one-tile-down-musica-is-on-the-internet/" style="padding:4px 0">Read the post</a></span><div style="margin-top:auto;background:{{c.o}};border:3px solid {{c.s}};padding:12px 14px"><b style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:22px;line-height:1.1;letter-spacing:1px">CAPSTONE 01</b><p style="margin:3px 0 4px;font-size:16px;line-height:1.4">{{livro.c01.cap}}</p><b style="font-size:15px">Phase 01: {{livro.c01.count}}</b></div></div><div style="display:flex;flex-direction:column;gap:12px"><div class="hang" style="animation-delay:-2s;position:relative;padding-top:24px"><span aria-hidden="true" style="position:absolute;top:-14px;left:50%;margin-left:-9px;width:18px;height:46px;background:{{c.e}};border:3px solid {{c.s}};box-sizing:border-box;z-index:1"></span><div style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};box-shadow:7px 7px 0 {{c.s}}"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: a ferry stacked with books crossing the bay to Niterói" style="display:block"><rect width="300" height="380" fill="{{c.o}}"></rect><circle cx="214" cy="86" r="42" fill="{{c.e}}"></circle><path d="M0,206 C40,150 70,140 104,176 C130,150 160,140 196,186 C226,164 262,168 300,190 V214 H0 Z" fill="{{c.s}}"></path><rect y="206" width="300" height="96" fill="{{c.n}}"></rect><path d="M0,280 q25,-14 50,0 t50,0 t50,0 t50,0 t50,0 t50,0 V302 H0 Z" fill="{{c.s}}"></path><path d="M52,226 H248 L226,266 H76 Z" fill="{{c.e}}" stroke="{{c.s}}" stroke-width="4"></path><g stroke="{{c.s}}" stroke-width="4"><rect x="84" y="206" width="96" height="18" fill="{{c.n}}"></rect><rect x="94" y="186" width="80" height="18" fill="{{c.o}}"></rect><rect x="82" y="166" width="90" height="18" fill="{{c.e}}"></rect><rect x="98" y="146" width="66" height="18" fill="{{c.n}}"></rect><rect x="196" y="176" width="24" height="48" fill="{{c.s}}"></rect></g><rect y="300" width="300" height="80" fill="{{c.s}}"></rect><text x="150" y="345" text-anchor="middle" font-family="Big Shoulders Display" font-weight="900" font-size="42" letter-spacing="5" fill="{{c.n}}">NITER&#211;I</text><text x="150" y="368" text-anchor="middle" font-family="Jost" font-weight="700" font-size="12" letter-spacing="3" fill="{{c.o}}">FSI-SCRAPER</text></svg></div></div><h3 style="margin:8px 0 0;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:36px;line-height:1;letter-spacing:1px">FSI-SCRAPER</h3><span style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px"><span style="width:13px;height:13px;border-radius:50%;box-sizing:border-box;border:3px solid currentColor;background:currentColor"></span>running</span><p style="margin:0;font-size:17px">The US government wrote a Portuguese course in the 1970s and left it on the internet for free. I turned it into a Postgres database. I can run any stage twice and nothing breaks, which I know because I did.</p><span style="display:flex;flex-wrap:wrap;gap:6px 22px;font-weight:700"><a href="/blog/scraping-a-1970s-language-course-into-postgres/" style="padding:4px 0">Read the post</a><a href="https://github.com/CravenCraven/fsi-scraper" style="padding:4px 0">Code</a></span><div style="margin-top:auto;background:{{c.o}};border:3px solid {{c.s}};padding:12px 14px"><b style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:22px;line-height:1.1;letter-spacing:1px">CAPSTONE 02</b><p style="margin:3px 0 4px;font-size:16px;line-height:1.4">{{livro.c02.cap}}</p><b style="font-size:15px">Phase 02: {{livro.c02.count}}</b></div></div><div style="display:flex;flex-direction:column;gap:12px"><div class="hang" style="animation-delay:-3.5s;position:relative;padding-top:24px"><span aria-hidden="true" style="position:absolute;top:-14px;left:50%;margin-left:-9px;width:18px;height:46px;background:{{c.e}};border:3px solid {{c.s}};box-sizing:border-box;z-index:1"></span><div style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};box-shadow:7px 7px 0 {{c.s}}"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: the yellow tram climbing Santa Teresa" style="display:block">
+        <rect width="300" height="380" fill="{{c.n}}"></rect><circle cx="226" cy="74" r="40" fill="{{c.e}}"></circle>
+        <path d="M0,300 L0,210 L300,110 L300,300 Z" fill="{{c.s}}"></path>
+        <g><rect x="30" y="160" width="40" height="40" fill="{{c.o}}"></rect><path d="M26,160 L50,140 L74,160 Z" fill="{{c.e}}"></path><rect x="44" y="174" width="12" height="14" fill="{{c.s}}"></rect></g>
+        <g><rect x="100" y="134" width="44" height="40" fill="{{c.e}}"></rect><path d="M96,134 L122,112 L148,134 Z" fill="{{c.o}}"></path><rect x="116" y="146" width="12" height="14" fill="{{c.s}}"></rect></g>
+        <g><rect x="180" y="104" width="40" height="40" fill="{{c.o}}"></rect><path d="M176,104 L200,84 L224,104 Z" fill="{{c.e}}"></path><rect x="194" y="116" width="12" height="14" fill="{{c.s}}"></rect></g>
+        <line x1="0" y1="262" x2="300" y2="162" stroke="{{c.o}}" stroke-width="4" stroke-dasharray="14 8"></line>
+        <g class="tram"><g transform="translate(200,192) rotate(-18)"><rect x="-40" y="-30" width="80" height="34" rx="8" fill="{{c.o}}" stroke="{{c.s}}" stroke-width="3"></rect><rect x="-32" y="-24" width="16" height="12" fill="{{c.s}}"></rect><rect x="-8" y="-24" width="16" height="12" fill="{{c.s}}"></rect><rect x="16" y="-24" width="16" height="12" fill="{{c.s}}"></rect><line x1="0" y1="-30" x2="-10" y2="-54" stroke="{{c.s}}" stroke-width="3"></line></g></g>
+        <rect y="300" width="300" height="80" fill="{{c.s}}"></rect>
+        <text x="150" y="345" text-anchor="middle" font-family="Big Shoulders Display" font-weight="900" font-size="38" letter-spacing="3" fill="{{c.n}}">SANTA TERESA</text>
+        <text x="150" y="368" text-anchor="middle" font-family="Jost" font-weight="700" font-size="12" letter-spacing="3" fill="{{c.o}}">01 · TUTOR</text>
+      </svg></div></div><h3 style="margin:8px 0 0;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:36px;line-height:1;letter-spacing:1px">TUTOR PERSONAS</h3><span style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px"><span style="width:13px;height:13px;border-radius:50%;box-sizing:border-box;border:3px solid currentColor;background:currentColor"></span>running</span><p style="margin:0;font-size:17px">My Tutor was just a chatbot that speaks Portuguese. So I wrote three: carioca to talk with, corretor to check my writing, drill to quiz me.</p><span style="display:flex;flex-wrap:wrap;gap:6px 22px;font-weight:700"><a href="/blog/tutor-personas-flux/" style="padding:4px 0">Meet carioca</a><a href="/blog/writing-my-tutor-personas/" style="padding:4px 0">How I wrote them</a></span><div style="margin-top:auto;background:{{c.o}};border:3px solid {{c.s}};padding:12px 14px"><b style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:22px;line-height:1.1;letter-spacing:1px">CAPSTONE 10</b><p style="margin:3px 0 4px;font-size:16px;line-height:1.4">{{livro.c10.cap}}</p><b style="font-size:15px">Phase 10: {{livro.c10.count}}</b></div></div><div style="display:flex;flex-direction:column;gap:12px"><div class="hang" style="animation-delay:-1s;position:relative;padding-top:24px"><span aria-hidden="true" style="position:absolute;top:-14px;left:50%;margin-left:-9px;width:18px;height:46px;background:{{c.e}};border:3px solid {{c.s}};box-sizing:border-box;z-index:1"></span><div style="border:3px solid {{c.s}};padding:10px;background:{{c.n}};box-shadow:7px 7px 0 {{c.s}}"><svg viewBox="0 0 300 380" width="100%" role="img" aria-label="Poster: the Sugarloaf cable car crossing from Urca" style="display:block">
+        <rect width="300" height="380" fill="{{c.e}}"></rect><circle cx="70" cy="80" r="34" fill="{{c.o}}"></circle>
+        <path d="M0,300 L0,250 C30,220 50,190 80,186 C110,184 120,230 140,300 Z" fill="{{c.s}}"></path>
+        <path d="M150,300 C170,200 200,90 240,80 C280,74 296,200 300,240 L300,300 Z" fill="{{c.s}}"></path>
+        <line x1="86" y1="190" x2="236" y2="86" stroke="{{c.n}}" stroke-width="2.5"></line>
+        <g class="car2"><g transform="translate(96,180)"><line x1="0" y1="0" x2="0" y2="10" stroke="{{c.n}}" stroke-width="2"></line><rect x="-14" y="10" width="28" height="20" rx="4" fill="{{c.n}}" stroke="{{c.s}}" stroke-width="2.5"></rect><rect x="-8" y="15" width="16" height="7" fill="{{c.s}}"></rect></g></g>
+        <rect y="292" width="300" height="10" fill="{{c.o}}"></rect>
+        <rect y="300" width="300" height="80" fill="{{c.s}}"></rect>
+        <text x="150" y="345" text-anchor="middle" font-family="Big Shoulders Display" font-weight="900" font-size="44" letter-spacing="6" fill="{{c.n}}">URCA</text>
+        <text x="150" y="368" text-anchor="middle" font-family="Jost" font-weight="700" font-size="12" letter-spacing="3" fill="{{c.o}}">03 · FICHAS</text>
+      </svg></div></div><h3 style="margin:8px 0 0;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:36px;line-height:1;letter-spacing:1px">FICHAS</h3><span style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px"><span style="width:13px;height:13px;border-radius:50%;box-sizing:border-box;border:3px solid currentColor;"></span>building now</span><p style="margin:0;font-size:17px">Flashcards built from my own corpus. Portuguese on the front, flip for the English, play the audio.</p><span style="display:flex;flex-wrap:wrap;gap:6px 22px;font-weight:700"><a href="https://github.com/CravenCraven/fichas" style="padding:4px 0">Code</a><a href="/blog/pulling-30-lessons-out-of-an-epub/" style="padding:4px 0">Where the words come from</a></span><div style="margin-top:auto;background:{{c.o}};border:3px solid {{c.s}};padding:12px 14px"><b style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:22px;line-height:1.1;letter-spacing:1px">CAPSTONE 07</b><p style="margin:3px 0 4px;font-size:16px;line-height:1.4">{{livro.c07.cap}}</p><b style="font-size:15px">Phase 07: {{livro.c07.count}}</b></div></div></div></div>
+<div style="margin:56px 0 34px;border:3px solid {{c.s}};background:{{c.s}};color:{{c.n}};padding:24px 28px;display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center"><span style="background:{{c.o}};color:{{c.s}};padding:5px 13px;font-weight:700;letter-spacing:1px">★ MAIN CAPSTONE</span><span style="flex:1 1 420px;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:32px;line-height:1.1">{{capMain.cap}}</span><b>{{capMain.count}} done</b></div>
+<h3 style="margin:0 0 22px;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:48px;line-height:1;letter-spacing:2px">THE OTHER CAPSTONES</h3>
+<div style="display:flex;flex-direction:column;gap:30px">
+    <sc-for list="{{ varais }}" as="v">
+      <div style="position:relative;padding-top:20px"><svg viewBox="0 0 1000 40" width="100%" height="40" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;top:0;left:0"><path d="M0,6 Q500,34 1000,6" fill="none" stroke="{{c.s}}" stroke-width="4" vector-effect="non-scaling-stroke"></path></svg>
+        <div style="display:flex;flex-wrap:wrap;gap:34px 22px">
+          <sc-for list="{{ v.cards }}" as="cp">
+            <div class="hang" style="flex:1 1 200px;min-width:0;animation-delay:{{cp.dl}};position:relative;padding-top:22px;display:flex"><span aria-hidden="true" style="position:absolute;top:-14px;left:50%;margin-left:-9px;width:18px;height:46px;background:{{c.e}};border:3px solid {{c.s}};box-sizing:border-box;z-index:1"></span>
+              <div style="flex:1;background:{{cp.bg}};color:{{cp.fg}};border:3px solid {{c.s}};padding:26px 16px 18px;display:flex;flex-direction:column;gap:6px">
+                <span style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:38px;line-height:1">{{cp.n}}</b><span style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px"><span style="width:13px;height:13px;border-radius:50%;box-sizing:border-box;border:3px solid currentColor;background:{{cp.dot}}"></span>{{cp.status}}</span></span>
+                <b style="font-size:16px;line-height:1.25">{{cp.name}}</b><span style="font-size:16px;line-height:1.4">{{cp.cap}}</span><b style="margin-top:auto;padding-top:6px;font-size:15px">{{cp.count}}</b>
+              </div>
+            </div>
+          </sc-for>
         </div>
       </div>
     </sc-for>
-  </div>
+  </div></div>
 </section>
 
 <section id="roteiro" style="padding:40px 5% 56px;{{L.secB}}">
@@ -868,26 +907,28 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h2 style="margin:0;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:64px;letter-spacing:2px;line-height:1">ROADMAP</h2>
     <span style="font-size:18px">From my tracker · <b>{{rmStats.done}}/{{rmStats.total}} done</b> · {{rmStats.prog}} in progress</span>
   </div>
+  <sc-if value="{{ notV1 }}" hint-placeholder-val="{{ false }}">
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px" role="group" aria-label="Filter roadmap items">
     <sc-for list="{{ filters }}" as="f" hint-placeholder-count="4"><button onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="border:3px solid {{c.s}};background:{{f.bg}};color:{{f.fg}};padding:8px 18px;font-weight:700;letter-spacing:2px;font-size:13px">{{f.label}}</button></sc-for>
   </div>
+  </sc-if>
 
   <sc-if value="{{ v1 }}" hint-placeholder-val="{{ true }}">
-    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-4px 0 18px">
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0">
       <span style="width:46px;height:46px;border-radius:50%;background:{{c.o}};color:{{c.s}};border:3px solid {{c.s}};display:flex;align-items:center;justify-content:center;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:26px">1</span>
       <span style="font-weight:700;letter-spacing:2px;font-size:15px">LINHA 1 · URUGUAI ↔ BOTAFOGO</span>
       <span style="font-size:15px">Every station on Rio's Metrô Linha 1 is a phase. The ring fills as rows get done. Tap a station.</span>
     </div>
-    <div style="padding:0 40px 0 14px">
+    <div class="lnh" style="padding:0 40px 0 14px">
       <sc-for list="{{ line.rows }}" as="row" hint-placeholder-count="2">
         <div style="position:relative;height:196px">
           <div aria-hidden="true" style="position:absolute;left:calc(100% / 16);right:calc(100% / 16);top:52px;height:16px;background:{{c.o}};border-top:3px solid {{c.s}};border-bottom:3px solid {{c.s}};box-sizing:border-box"></div>
-          <div aria-hidden="true" style="position:absolute;top:52px;height:212px;width:109px;box-sizing:border-box;{{row.turn}}"></div>
-          <div aria-hidden="true" class="mtarc" style="left:calc(100% - 100% / 16);top:158px;width:0;height:0;z-index:2;{{row.arcShow}}"><div style="position:absolute;left:-32px;top:-120px;width:64px;height:44px"><div style="margin-top:9px;height:26px;border-radius:13px 13px 6px 6px;background:{{c.s}};border:3px solid {{c.n}};display:flex;align-items:center;justify-content:space-evenly"><span style="width:8px;height:8px;background:{{c.o}}"></span><span style="width:8px;height:8px;background:{{c.o}}"></span><span style="width:8px;height:8px;background:{{c.o}}"></span></div></div></div>
-          <div aria-hidden="true" style="position:absolute;left:calc(100% / 16 - 30px);right:calc(100% / 16 - 30px);top:38px;height:44px;z-index:2"><div class="{{row.trainCls}}" style="top:0;width:64px;height:44px"><div style="margin-top:9px;height:26px;border-radius:13px 13px 6px 6px;background:{{c.s}};border:3px solid {{c.n}};display:flex;align-items:center;justify-content:space-evenly"><span style="width:8px;height:8px;background:{{c.o}}"></span><span style="width:8px;height:8px;background:{{c.o}}"></span><span style="width:8px;height:8px;background:{{c.o}}"></span></div></div></div>
+          <div aria-hidden="true" style="position:absolute;pointer-events:none;top:52px;height:212px;width:109px;box-sizing:border-box;{{row.turn}}"></div>
+          <div aria-hidden="true" class="mtarc" style="pointer-events:none;left:calc(100% - 100% / 16);top:158px;width:0;height:0;z-index:2;{{row.arcShow}}"><div style="position:absolute;left:-32px;top:-120px;width:64px;height:44px"><div style="margin-top:9px;height:26px;border-radius:13px 13px 6px 6px;background:{{c.s}};border:3px solid {{c.n}};display:flex;align-items:center;justify-content:space-evenly"><span style="width:8px;height:8px;background:{{c.o}}"></span><span style="width:8px;height:8px;background:{{c.o}}"></span><span style="width:8px;height:8px;background:{{c.o}}"></span></div></div></div>
+          <div aria-hidden="true" style="position:absolute;left:calc(100% / 16 - 30px);right:calc(100% / 16 - 30px);top:38px;height:44px;z-index:2;pointer-events:none"><div class="{{row.trainCls}}" style="top:0;width:64px;height:44px"><div style="margin-top:9px;height:26px;border-radius:13px 13px 6px 6px;background:{{c.s}};border:3px solid {{c.n}};display:flex;align-items:center;justify-content:space-evenly"><span style="width:8px;height:8px;background:{{c.o}}"></span><span style="width:8px;height:8px;background:{{c.o}}"></span><span style="width:8px;height:8px;background:{{c.o}}"></span></div></div></div>
           <div style="display:flex;flex-direction:{{row.dir}};position:relative">
             <sc-for list="{{ row.stops }}" as="p" hint-placeholder-count="8">
-              <button onClick="{{ p.pick }}" aria-pressed="{{ p.sel }}" aria-label="Station {{p.stn}}, phase {{p.n}}: {{p.name}}" style="flex:1 1 0;min-width:0;border:0;background:transparent;padding:0 3px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
+              <button onClick="{{ p.pick }}" aria-haspopup="dialog" aria-label="Station {{p.stn}}, phase {{p.n}}: {{p.name}}" style="flex:1 1 0;min-width:0;border:0;background:transparent;padding:0 3px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
                 <span style="height:22px;display:flex;align-items:flex-end;opacity:{{p.nowOp}}"><span class="bob" style="background:{{c.s}};color:{{c.n}};padding:2px 7px;font-weight:700;font-size:10px;letter-spacing:1px">VOCÊ ESTÁ AQUI</span></span>
                 <span style="width:48px;height:48px;border-radius:50%;border:5px solid {{c.s}};background:conic-gradient({{c.e}} {{p.deg}},{{c.n}} 0);display:flex;align-items:center;justify-content:center;box-sizing:border-box;transform:scale({{p.scale}});transition:transform .3s;box-shadow:{{p.halo}}"><span style="background:{{p.dotbg}};color:{{p.dotfg}};width:62%;height:62%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px">{{p.n}}</span></span>
                 <span style="font-weight:700;font-size:12px;letter-spacing:1px;line-height:1.2;margin-top:6px">{{p.stnU}}</span>
@@ -899,44 +940,24 @@ button{font:inherit;color:inherit;cursor:pointer}
         </div>
       </sc-for>
     </div>
+    <div class="lnv" style="position:relative;margin-bottom:18px">
+      <div aria-hidden="true" style="position:absolute;left:18px;top:30px;bottom:30px;width:16px;box-sizing:border-box;background:{{c.o}};border-left:3px solid {{c.s}};border-right:3px solid {{c.s}}"></div>
+      <sc-for list="{{ line.main }}" as="p" hint-placeholder-count="16">
+        <button onClick="{{ p.pick }}" aria-haspopup="dialog" aria-label="Station {{p.stn}}, phase {{p.n}}: {{p.name}}, {{p.count}} done" style="position:relative;width:100%;border:0;background:transparent;padding:7px 0;display:flex;align-items:center;gap:14px;text-align:left">
+          <span style="flex:0 0 52px;height:52px;border-radius:50%;border:5px solid {{c.s}};background:conic-gradient({{c.e}} {{p.deg}},{{c.n}} 0);display:flex;align-items:center;justify-content:center;box-sizing:border-box"><span style="background:{{p.dotbg}};color:{{p.dotfg}};width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">{{p.n}}</span></span>
+          <span style="flex:1;min-width:0"><span style="display:block;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:24px;line-height:1.05;letter-spacing:.5px">{{p.nameU}}</span><span style="font-size:14px;margin-right:8px">{{p.stn}}</span><sc-if value="{{ p.now }}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;background:{{c.s}};color:{{c.n}};padding:2px 7px;font-weight:700;font-size:11px;letter-spacing:1px">VOCÊ ESTÁ AQUI</span></sc-if></span>
+          <b style="font-size:16px">{{p.count}}</b>
+        </button>
+      </sc-for>
+    </div>
     <div style="display:flex;flex-direction:column;gap:10px;margin:6px 0 4px">
       <sc-for list="{{ line.side }}" as="p" hint-placeholder-count="2">
-        <button onClick="{{ p.pick }}" aria-pressed="{{ p.sel }}" style="border:0;background:transparent;padding:0;display:flex;align-items:center;gap:12px;text-align:left">
-          <span style="flex:0 0 auto;background:{{p.band}};color:{{p.bandfg}};border:3px solid {{c.s}};padding:4px 12px;font-weight:700;font-size:13px;letter-spacing:2px;outline:{{p.ring}};outline-offset:3px">{{p.n}} · {{p.nameU}}</span>
+        <button onClick="{{ p.pick }}" aria-haspopup="dialog" style="border:0;background:transparent;padding:0;display:flex;align-items:center;gap:12px;text-align:left">
+          <span style="flex:0 0 auto;background:{{p.band}};color:{{p.bandfg}};border:3px solid {{c.s}};padding:4px 12px;font-weight:700;font-size:13px;letter-spacing:2px">{{p.n}} · {{p.nameU}}</span>
           <span style="flex:1;height:10px;background:repeating-linear-gradient(90deg,{{p.band}} 0 40px,{{c.s}} 40px 44px);border:2px solid {{c.s}}"></span>
           <span style="flex:0 0 auto;font-size:13px;font-weight:700">RUNS THE WHOLE LINE</span>
         </button>
       </sc-for>
-    </div>
-    <div style="margin-top:22px;border:3px solid {{c.s}};display:flex;flex-wrap:wrap;background:{{c.n}}">
-      <div style="flex:1 1 280px;background:{{c.s}};color:{{c.n}};padding:22px 24px;display:flex;flex-direction:column;gap:8px">
-        <div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:50%;background:{{c.o}};color:{{c.s}};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">1</span><span style="font-weight:700;letter-spacing:3px;font-size:12px;color:{{c.o}}">ESTAÇÃO</span></div>
-        <div style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:40px;line-height:1.02;border-bottom:3px solid {{c.n}};padding-bottom:8px">{{cur.stnU}}</div>
-        <div style="font-weight:700;letter-spacing:2px;font-size:13px">FASE {{cur.n}} · {{cur.stamp}}</div>
-        <div style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:26px;line-height:1.1">{{cur.name}}</div>
-        <div style="display:flex;align-items:center;gap:12px"><span style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:44px;color:{{c.o}};line-height:1">{{cur.count}}</span><span style="flex:1;height:12px;border:2px solid {{c.n}}"><span style="display:block;height:100%;width:{{cur.pct}};background:{{c.o}}"></span></span></div>
-        <div style="font-size:15px;line-height:1.5"><b style="color:{{c.o}}">CAPSTONE</b> · {{cur.cap}}</div>
-      </div>
-      <div style="flex:3 1 520px;min-width:0;padding:20px 22px;display:flex;flex-direction:column;gap:16px">
-        <div aria-hidden="true" style="background:{{c.s}};color:{{c.o}};border:3px solid {{c.s}};overflow:hidden;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-weight:700;letter-spacing:3px;font-size:14px;padding:8px 0;background-image:radial-gradient(circle,rgba(0,0,0,.35) 1px,transparent 1.5px);background-size:4px 4px"><span class="led" style="display:inline-block">{{cur.led}} &nbsp;&nbsp;&nbsp; {{cur.led}} &nbsp;&nbsp;&nbsp; </span></div>
-        <div style="border:3px solid {{c.s}};background:{{c.o}};padding:14px 18px">
-          <div style="font-weight:700;letter-spacing:2px;font-size:13px;margin-bottom:6px">PRÓXIMAS PARADAS · WHAT I'M DOING NEXT</div>
-          <ol style="margin:0;padding-left:22px;font-size:16px;line-height:1.5;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ cur.nextUp }}" as="it" hint-placeholder-count="3"><li><b style="font-size:11px;letter-spacing:1px">{{it.label}}</b> · {{it.text}}</li></sc-for></ol>
-          <sc-if value="{{ cur.noNext }}" hint-placeholder-val="{{ false }}"><div style="font-size:15px">{{cur.noNextText}}</div></sc-if>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
-          <sc-for list="{{ cur.cols }}" as="col" hint-placeholder-count="3">
-            <div style="border:3px solid {{c.s}};background:{{col.bg}};color:{{col.fg}};display:flex;flex-direction:column">
-              <div style="padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid {{c.s}}"><span style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:22px;letter-spacing:1px">{{col.title}}</span><span style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:22px">{{col.count}}</span></div>
-              <div style="padding:6px 14px 12px;display:flex;flex-direction:column;max-height:300px;overflow:auto">
-                <sc-for list="{{ col.items }}" as="it" hint-placeholder-count="4"><div style="padding:7px 0;border-bottom:1px dashed {{col.fg}};font-size:14px;line-height:1.4"><b style="font-size:11px;letter-spacing:1px">{{it.label}}</b> · {{it.text}}</div></sc-for>
-                <sc-if value="{{ col.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:8px 0;font-size:14px;font-style:italic">Nothing here yet.</div></sc-if>
-              </div>
-            </div>
-          </sc-for>
-        </div>
-      
-      </div>
     </div>
   </sc-if>
 
@@ -1132,14 +1153,37 @@ button{font:inherit;color:inherit;cursor:pointer}
   <h2 style="margin:0;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:clamp(44px,7vw,88px);line-height:.92;letter-spacing:1px">OPEN TO DEVOPS AND SRE ROLES.</h2>
   <p style="margin:0;font-size:18px;line-height:1.55;max-width:640px">Happy to walk through the cluster live and show you how a change gets from git to running, and what I learned in Portuguese on the way.</p>
   <div style="display:flex;gap:12px;flex-wrap:wrap;font-weight:700;letter-spacing:1px">
-    <span style="border:3px dashed {{c.o}};color:{{c.o}};padding:7px 17px">RÉSUMÉ · COMING SOON</span>
     <a href="https://www.linkedin.com/in/craven-craven/" style="background:{{c.n}};color:{{c.s}};padding:10px 20px;text-decoration:none">LINKEDIN</a>
     <a href="https://github.com/CravenCraven" style="background:{{c.n}};color:{{c.s}};padding:10px 20px;text-decoration:none">GITHUB</a>
     <a href="mailto:nicolecraven@gmail.com" style="border:2px solid {{c.n}};color:{{c.n}};padding:8px 20px;text-decoration:none">EMAIL</a>
-    <a href="https://projectpattie.com/kubecraft" style="border:2px solid {{c.o}};color:{{c.o}};padding:8px 20px;text-decoration:none">THE KUBECRAFT HOMELAB →</a>
+    <a href="/kubecraft" style="border:2px solid {{c.o}};color:{{c.o}};padding:8px 20px;text-decoration:none">THE KUBECRAFT HOMELAB →</a>
   </div>
-  <div style="font-size:13px;margin-top:16px">Laboratório Brasil · static demo · <a href="https://projectpattie.com/" style="color:{{c.n}}">projectpattie.com</a> · <a href="https://github.com/CravenCraven/homelab-brasil" style="color:{{c.n}}">github</a> · Paleta · Wada combination 325</div>
+  <div style="font-size:13px;margin-top:16px">Laboratório Brasil · static demo · <a href="/" style="color:{{c.n}}">projectpattie.com</a> · <a href="https://github.com/CravenCraven/homelab-brasil" style="color:{{c.n}}">github</a> · Paleta · Wada combination 325</div>
 </footer>
+<sc-if value="{{ popOpen }}" hint-placeholder-val="{{ false }}">
+<div class="sgn-bg" onClick="{{ closeBg }}">
+  <div class="sgn" id="estacao" role="dialog" aria-modal="true" aria-labelledby="estacao-nome" style="background:{{c.n}};color:{{c.s}};border:5px solid {{c.s}};outline:5px solid {{c.n}}">
+    <div class="sgn-top" style="background:{{c.o}};border-bottom:5px solid {{c.s}}">
+      <span class="sgn-num" style="flex:0 0 auto;border-radius:50%;background:{{c.s}};color:{{c.n}};display:flex;align-items:center;justify-content:center;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}}">{{cur.n}}</span>
+      <div class="sgn-ttl" style="flex:1;min-width:0"><b style="letter-spacing:2px;font-size:14px">{{cur.where}} · {{cur.stampEn}}</b><h2 class="sgn-name" id="estacao-nome" style="margin:0;font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};line-height:1">{{cur.nameU}}</h2></div>
+      <span class="sgn-count" style="font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};line-height:1">{{cur.signCount}}</span>
+      <button class="sgn-close" id="estacao-fechar" onClick="{{ closePop }}" style="border:3px solid {{c.s}};background:transparent;min-height:44px;padding:0 16px;font-weight:700;font-size:14px;letter-spacing:1px;white-space:nowrap">CLOSE ✕</button>
+    </div>
+    <sc-if value="{{ cur.noItems }}" hint-placeholder-val="{{ false }}"><p class="sgn-cap" style="margin:0;padding:22px 26px 14px;font-size:18px">This one runs across all phases, so it has no rows of its own.</p></sc-if>
+    <sc-if value="{{ cur.hasItems }}" hint-placeholder-val="{{ true }}">
+    <div class="sgn-cols">
+      <sc-for list="{{ cur.signCols }}" as="col" hint-placeholder-count="3">
+        <div style="background:{{col.bg}};color:{{col.fg}};border:4px solid {{c.s}}">
+          <h3 style="margin:0;padding:10px 16px;border-bottom:4px solid {{col.rule}};font-family:{{f.d}};font-weight:{{f.w}};font-style:{{f.st}};font-size:26px;letter-spacing:1px;display:flex;justify-content:space-between"><span>{{col.title}}</span><span>{{col.count}}</span></h3>
+          <ul style="margin:0;padding:6px 16px 14px;list-style:none"><sc-for list="{{ col.items }}" as="it" hint-placeholder-count="4"><li style="padding:7px 0;border-bottom:1px dashed {{col.fg}};font-size:15px;line-height:1.35"><b style="font-size:12px;letter-spacing:1px">{{it.tag}}</b>{{it.text}}</li></sc-for><sc-if value="{{ col.empty }}" hint-placeholder-val="{{ false }}"><li style="padding:8px 0;font-size:15px;font-style:italic">{{col.none}}</li></sc-if></ul>
+        </div>
+      </sc-for>
+    </div>
+    </sc-if>
+    <p class="sgn-cap" style="margin:0;padding:0 26px 22px;font-size:18px;line-height:1.4"><b>CAPSTONE</b> · {{cur.cap}}</p>
+  </div>
+</div>
+</sc-if>
 </div>
 </script>
 <script is:inline define:vars={{ BR }}>
@@ -1208,7 +1252,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { sk: "distro", tab: "tutor", ph: 2, filt: "all", ws: 0, wm: 0, dep: 0, down: { cp: false, dell: false, biggie: false }, place: null, nq: 0, msg: "" }; }
+constructor(props) { super(props); this.state = { sk: "distro", tab: "tutor", ph: 2, pop: false, filt: "all", ws: 0, wm: 0, dep: 0, down: { cp: false, dell: false, biggie: false }, place: null, nq: 0, msg: "" }; }
 renderVals() {
 const RM = BR.rm;
 
@@ -1230,7 +1274,7 @@ if (v === "3") { L.index = true; L.wrap = "display:flex;flex-wrap:wrap;align-ite
 if (v === "4" || v === "1") { L.tiles = "display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-flow:dense;gap:26px"; const big = [0, 4, 8, 13]; const rot = ["-2deg", "1.5deg", "-1deg", "2.5deg", "-2.5deg", "1deg", "-1.5deg", "2deg", "-.5deg", "1.8deg", "-2.2deg", ".8deg", "-1.2deg", "2.2deg"]; for (let i = 0; i < 14; i++) T["p" + i] = (big.indexOf(i) >= 0 ? "grid-column:span 2;" : "") + "transform:rotate(" + rot[i] + ")"; }
 if (v === "5") { L.tiles = "display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:18px"; for (let i = 0; i < 14; i++) T["p" + i] = "flex:0 0 320px;scroll-snap-align:start"; L.secA = "background:" + P.o; L.secB = ""; }
 if (v === "6") { L.ticker = true; L.secA = "margin:28px 5%;padding:36px 4%;border:3px dashed " + P.s + ";border-radius:28px"; L.secB = L.secA; }
-const toc = [["01", "CARTAZES", "#cartazes"], ["02", "PASSO A PASSO", "#passo"], ["03", "TRY IT", "#experimente"], ["04", "CORPUS", "#corpus"], ["05", "HOW IT DEPLOYS", "#deploy"], ["06", "O PLACAR", "#bateria"], ["07", "STACK", "#stack"], ["08", "DECISIONS", "#escolhas"], ["09", "THINGS THAT BROKE", "#broke"], ["10", "WRITE-UPS", "#leituras"], ["11", "CAPSTONES", "#estandartes"], ["12", "ROADMAP", "#roteiro"], ["13", "O REPO", "#repo"], ["14", "DIAS SEGUIDOS", "#ofensiva"]].map(t => ({ n: t[0], label: t[1], href: t[2] }));
+const toc = [["01", "CARTAZES", "#cartazes"], ["02", "PASSO A PASSO", "#passo"], ["03", "TRY IT", "#experimente"], ["04", "CORPUS", "#corpus"], ["05", "HOW IT DEPLOYS", "#deploy"], ["06", "O PLACAR", "#bateria"], ["07", "STACK", "#stack"], ["08", "DECISIONS", "#escolhas"], ["09", "THINGS THAT BROKE", "#broke"], ["10", "WRITE-UPS", "#leituras"], ["11", "CAPSTONES", "#varal"], ["12", "ROADMAP", "#roteiro"], ["13", "O REPO", "#repo"], ["14", "DIAS SEGUIDOS", "#ofensiva"]].map(t => ({ n: t[0], label: t[1], href: t[2] }));
 const nc = [P.e, P.o, P.s];
 const notes = Array.from({ length: 14 }, (_, i) => ({ x: ((i * 37) % 96 + 2) + "%", y: ((i * 53) % 90 + 5) + "%", d: (-i * 0.55).toFixed(2) + "s", c: nc[i % 3] }));
 const tabNames = [["tutor", "TUTOR"], ["coach", "COACH"], ["fichas", "FICHAS"], ["giria", "GÍRIA"], ["musica", "MÚSICA"]];
@@ -1311,8 +1355,8 @@ const sCol = { done: [P.s, P.n], now: [P.o, P.s], next: [P.n, P.s] };
 const stack = [["distro", "k3s", "lightweight Kubernetes on three mixed-arch laptops", "Jul 2026", "done"], ["gitops", "Flux", "reconciles the cluster from homelab-brasil; also watches kubecraft", "Jul 2026", "done"], ["inference", "Ollama + Open WebUI", "local 7B model on the heavy worker, 20Gi limit", "Aug 2026", "done"], ["media", "Navidrome", "music library on a local-path volume, loaded by rsync", "Aug 2026", "done"], ["storage", "local-path", "k3s default; pinned to one node, no expansion", "Aug 2026", "done"], ["ci", "GitHub Actions", "validates every manifest on push", "Sep 2026", "done"], ["database", "CloudNativePG", "operator via HelmRelease; corpus-db cluster next", "Oct 2026", "now"], ["data", "fsi-scraper", "Python, Postgres, 32 tests, non-root container, CronJob", "Oct 2026", "now"], ["secrets", "SOPS + age", "encrypted secrets in git, decrypted by Flux", "Nov 2026", "done"], ["ingress", "Traefik", "a hostname per tile, none on NodePort", "—", "next"], ["exposure", "Cloudflare Tunnel + Access", "Música public first, login in front", "—", "next"], ["dashboards", "Grafana", "Brasil dashboards in the KubeCraft stack", "—", "next"], ["remote", "Tailscale", "kubectl from anywhere", "—", "next"], ["registry", "GHCR + Trivy", "scanned images, pushed on release", "—", "next"], ["tls", "cert-manager", "real certificates", "—", "next"], ["git", "Forgejo", "self-hosted mirror of both repos", "—", "next"], ["iac", "Terraform + AKS", "portal provisioned in Azure and torn down", "—", "next"]].map((r, i) => ({ layer: r[0], tool: r[1], job: r[2], since: r[3], status: r[4], sbg: sCol[r[4]][0], sfg: sCol[r[4]][1], rowbg: i % 2 ? P.n : P.o }));
 const bands = [[P.e, P.s], [P.s, P.n], [P.o, P.s]];
 const rots = ["-1deg", ".8deg", "-.5deg", "1deg", "-.8deg"];
-const broke = [["Five ways I broke port-forward in one night", "Connection reset on the Mac.", "port-forward binds to the machine it runs on; I ran it inside an SSH session.", "Run it where the browser is.", "Two numbers, one host, read them in order.", "https://projectpattie.com/blog/five-ways-i-broke-port-forward"], ["My daily driver was talking to the wrong cluster", "kubectl showed Rancher Desktop, not k3s.", "Stale kubeconfig.", "Copied the server kubeconfig, fixed the address, renamed the context.", "Check current-context before trusting any output.", "https://projectpattie.com/blog/my-daily-driver-was-talking-to-the-wrong-cluster"], ["The macOS update that ate Rosetta", "git, node and Homebrew died at once.", "A macOS update removed Rosetta 2.", "Reinstalled it.", "Many failures at once usually have one cause.", "https://projectpattie.com/blog/the-macos-update-that-ate-rosetta"], ["Navidrome never rescanned", "New albums never showed.", "Scanner env vars had the wrong names.", "ND_SCANNER_SCHEDULE, ND_SCANNER_SCANONSTARTUP, TZ.", "Logs, then docs, then YAML.", "https://projectpattie.com/blog/navidrome-was-running-and-doing-nothing"], ["Volume%201 is not Volume1", "fsi-scraper skipped a whole volume.", "The CDN URL-encodes the space.", "Regex Volume[ _]?(\\d+).", "The second source tells you if your design was right.", "https://projectpattie.com/blog/the-second-source"]].map((b, i) => ({ n: "0" + (i + 1), title: b[0], impact: b[1], cause: b[2], fix: b[3], lesson: b[4], href: b[5] || "#", hasLink: !!b[5], band: bands[i % 3][0], bandfg: bands[i % 3][1], rot: rots[i] }));
-const blog = "https://projectpattie.com/blog/";
+const broke = [["Five ways I broke port-forward in one night", "Connection reset on the Mac.", "port-forward binds to the machine it runs on; I ran it inside an SSH session.", "Run it where the browser is.", "Two numbers, one host, read them in order.", "/blog/five-ways-i-broke-port-forward"], ["My daily driver was talking to the wrong cluster", "kubectl showed Rancher Desktop, not k3s.", "Stale kubeconfig.", "Copied the server kubeconfig, fixed the address, renamed the context.", "Check current-context before trusting any output.", "/blog/my-daily-driver-was-talking-to-the-wrong-cluster"], ["The macOS update that ate Rosetta", "git, node and Homebrew died at once.", "A macOS update removed Rosetta 2.", "Reinstalled it.", "Many failures at once usually have one cause.", "/blog/the-macos-update-that-ate-rosetta"], ["Navidrome never rescanned", "New albums never showed.", "Scanner env vars had the wrong names.", "ND_SCANNER_SCHEDULE, ND_SCANNER_SCANONSTARTUP, TZ.", "Logs, then docs, then YAML.", "/blog/navidrome-was-running-and-doing-nothing"], ["Volume%201 is not Volume1", "fsi-scraper skipped a whole volume.", "The CDN URL-encodes the space.", "Regex Volume[ _]?(\\d+).", "The second source tells you if your design was right.", "/blog/the-second-source"]].map((b, i) => ({ n: "0" + (i + 1), title: b[0], impact: b[1], cause: b[2], fix: b[3], lesson: b[4], href: b[5] || "#", hasLink: !!b[5], band: bands[i % 3][0], bandfg: bands[i % 3][1], rot: rots[i] }));
+const blog = "/blog/";
 const pc = [P.e, P.o, P.s];
 const posts = (BR.posts && BR.posts.length ? BR.posts : []).map((p, i) => ({ n: String(i + 1), title: p[0], blurb: p[1], href: blog + p[2], c: pc[i % 3] }));
 const SL = { d: "DONE", c: "DECIDED", p: "PARTLY", o: "OPEN", n: "NOT STARTED", m: "MOVED" };
@@ -1333,9 +1377,11 @@ const stamp = total === 0 ? "ACROSS ALL PHASES" : done === total ? "PRONTO" : (d
 const ord = { p: 0, c: 1, o: 2, n: 3 };
 const nextUp = items.filter(x => ord[x.s] !== undefined).sort((x, y) => ord[x.s] - ord[y.s]).slice(0, 3);
 const cols = [["FEITO · DONE", "done", P.s, P.n], ["AGORA · IN PROGRESS", "prog", P.o, P.s], ["DEPOIS · TO DO", "todo", P.n, P.s]].filter(k => st.filt === "all" || st.filt === k[1]).map(k => { const its = items.filter(x => x.g === k[1]); return { title: k[0], count: its.length, items: its, empty: its.length === 0, bg: k[2], fg: k[3] }; });
+const signCols = [["FEITO · DONE", "done", P.s, P.n, P.n, "Nothing finished here yet."], ["AGORA · NOW", "prog", P.o, P.s, P.s, "Nothing under way right now."], ["DEPOIS · NEXT", "todo", P.n, P.s, P.s, "Nothing left to do."]].map(k => { const its = items.filter(x => x.g === k[1]).map(x => ({ text: x.text, tag: k[1] === "done" ? "" : x.label + " · " })); return { title: k[0], count: its.length, items: its, empty: its.length === 0, bg: k[2], fg: k[3], rule: k[4], none: k[5] }; });
+const stampEn = { "PRONTO": "PRONTO · DONE", "EM OBRAS": "EM OBRAS · UNDER WAY", "EM BREVE": "EM BREVE · COMING UP" }[stamp] || stamp;
 const stn = i < STNS.length ? STNS[i] : "Linha inteira"; const nstn = i + 1 < STNS.length ? STNS[i + 1] : "fim da linha";
 const led = (i < STNS.length ? "ESTAÇÃO " + stn.toUpperCase() + " · PRÓXIMA ESTAÇÃO: " + nstn.toUpperCase() : r[1].toUpperCase() + " · RUNS THE WHOLE LINE") + " · " + (nextUp.length ? "A SEGUIR: " + nextUp[0].text.toUpperCase() : "TUDO PRONTO");
-return { stn, stnU: stn.toUpperCase(), led, halo: sel ? "0 0 0 4px " + P.n + ", 0 0 0 7px " + P.s : "none", n: r[0], name: r[1], nameU: r[1].toUpperCase(), cap: r[2] || "No capstone set yet.", items, shown: items.filter(keep), stamp, nextUp, noNext: nextUp.length === 0, noNextText: total === 0 ? "This one runs across all phases, so it has no rows of its own." : "Every row here is done.", cols, now, nowOp: now ? "1" : "0", scale: sel ? "1.06" : "1", rot: ["-1.5deg", "1deg", "-.6deg", "1.8deg", "-2deg", ".7deg"][i % 6], span: now ? "grid-column:span 2" : "", ring: sel ? "4px solid " + P.e : "0", noItems: total === 0, count: total ? done + "/" + total : "—", pct: Math.round(f * 100) + "%", deg: Math.round(f * 360) + "deg", sel, size: sel ? "60px" : "50px", dotbg: sel ? P.s : P.n, dotfg: sel ? P.n : P.s, band: pb[i % 3][0], bandfg: pb[i % 3][1], rowbg: sel ? P.o : P.n, penH: Math.round(96 + f * 60) + "px", d: (-i * 0.25).toFixed(2) + "s", ticks: items.map(x => ({ bg: x.bg })), pick: () => this.setState({ ph: sel && (rv === "2" || rv === "6") ? -1 : i }) };
+return { stn, stnU: stn.toUpperCase(), led, halo: sel ? "0 0 0 4px " + P.n + ", 0 0 0 7px " + P.s : "none", n: r[0], name: r[1], nameU: r[1].toUpperCase(), signCols, signCount: total ? done + "/" + total : "", stampEn, where: i < STNS.length ? "ESTAÇÃO " + stn.toUpperCase() : "LINHA INTEIRA", hasItems: total > 0, cap: r[2] || "No capstone set yet.", items, shown: items.filter(keep), stamp, nextUp, noNext: nextUp.length === 0, noNextText: total === 0 ? "This one runs across all phases, so it has no rows of its own." : "Every row here is done.", cols, now, nowOp: now ? "1" : "0", scale: sel ? "1.06" : "1", rot: ["-1.5deg", "1deg", "-.6deg", "1.8deg", "-2deg", ".7deg"][i % 6], span: now ? "grid-column:span 2" : "", ring: sel ? "4px solid " + P.e : "0", noItems: total === 0, count: total ? done + "/" + total : "—", pct: Math.round(f * 100) + "%", deg: Math.round(f * 360) + "deg", sel, size: sel ? "60px" : "50px", dotbg: sel ? P.s : P.n, dotfg: sel ? P.n : P.s, band: pb[i % 3][0], bandfg: pb[i % 3][1], rowbg: sel ? P.o : P.n, penH: Math.round(96 + f * 60) + "px", d: (-i * 0.25).toFixed(2) + "s", ticks: items.map(x => ({ bg: x.bg })), pick: () => rv === "1" ? this.setState({ ph: i, pop: true }) : this.setState({ ph: sel && (rv === "2" || rv === "6") ? -1 : i }) };
 });
 const WK = [
 ["Three laptops, one cluster", "Installed k3s on the 2018 MacBook Pro (craventhegreat) as the control plane, then joined the Dell Latitude and the M2 MacBook Air as workers.", "Hardware I already owned. Three laptops on a shelf.", "WHAT BROKE", "My daily driver was talking to the wrong cluster. A stale kubeconfig had kubectl looking at Rancher Desktop, not k3s. I copied the server's kubeconfig, fixed the address and renamed the context.", "README.md · Cluster", "README.md#cluster"],
@@ -1376,12 +1422,20 @@ const DEC = [["Flux, not Argo CD", "Pull-based, no UI to secure, and it's what t
 ["strategy: Recreate for Ollama", "Two copies of a 20 GiB model can't fit at once during a rolling update.", "A few seconds of downtime on each update."],
 ["Monorepo layout (in progress)", "base plus overlays means staging and production share one definition.", "Bigger move up front."],
 ["Separate repo for course work", "Keeps Brasil history clean.", "Two Flux sources to watch."]];
-const DLINK = [["p", "https://projectpattie.com/blog/setting-up-gitops-with-flux"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/README.md#design-decisions"], ["p", "https://projectpattie.com/blog/ephemeral-vs-persistent-storage"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/brasil/ollama.yaml"], ["p", "https://projectpattie.com/blog/secrets-are-just-base64-and-other-lies-i-believed"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/brasil/postgres.yaml"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/cnpg-system/helmrelease.yaml"], ["p", "https://projectpattie.com/blog/tutor-personas-flux"], ["p", "https://projectpattie.com/blog/one-tile-down-musica-is-on-the-internet"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/monitoring.yaml"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/README.md#rebuild-from-zero"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/brasil/ollama.yaml"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/README.md#repo-layout"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/kubecraft.yaml"]];
+const DLINK = [["p", "/blog/setting-up-gitops-with-flux"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/README.md#design-decisions"], ["p", "/blog/ephemeral-vs-persistent-storage"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/brasil/ollama.yaml"], ["p", "/blog/secrets-are-just-base64-and-other-lies-i-believed"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/brasil/postgres.yaml"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/cnpg-system/helmrelease.yaml"], ["p", "/blog/tutor-personas-flux"], ["p", "/blog/one-tile-down-musica-is-on-the-internet"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/monitoring.yaml"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/README.md#rebuild-from-zero"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/brasil/ollama.yaml"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/README.md#repo-layout"], ["f", "https://github.com/CravenCraven/homelab-brasil/blob/main/clusters/staging/kubecraft.yaml"]];
 const dbg = [P.n, P.o, P.n, P.e], drot = ["-1deg", ".8deg", "-.6deg", "1.2deg", "-1.4deg", ".5deg", "1deg"];
 const decisions = DEC.map((d, i) => ({ href: DLINK[i][1], linkLabel: DLINK[i][0] === "p" ? "READ THE POST" : "SEE THE FILE", title: d[0], why: d[1], cost: d[2], bg: i % 4 === 1 ? P.o : P.n, rot: drot[i % 7], tagBg: i % 4 === 1 ? P.n : P.o, tagFg: P.s }));
-const CAPPICK = [["00", "AUDIT"], ["01", "INFRA + SECURITY"], ["02", "DATA PIPELINE"], ["03", "PLATFORM"], ["04", "ARCHITECTURE"], ["05", "AI OPS"], ["06", "PARSING"], ["07", "STUDY APP"], ["08", "DATABASES + CLOUD"], ["09", "CI/CD"], ["10", "PYTHON + LLMS"], ["11", "DATA SOURCES"], ["12", "SPEECH"], ["13", "MEDIA"], ["14", "BRASIL"], ["SEG", "SECURITY"], ["BKP", "BACKUPS"]];
-const cb = [[P.o, P.s, P.s, P.n], [P.s, P.n, P.o, P.s], [P.n, P.s, P.s, P.n]];
-const caps = CAPPICK.map((c, i) => { const p = phasesR.find(x => x.n === c[0]); const d = p.items.filter(x => x.g === "done").length, pr = p.items.filter(x => x.g === "prog").length; return { n: p.n, nameU: p.nameU, cap: p.cap, tag: c[1], status: p.noItems ? "ACROSS ALL PHASES" : (d + pr) > 0 ? "BUILDING NOW" : "UP NEXT", count: p.noItems ? "Runs through every phase" : d + " of " + p.items.length + " done", bg: cb[i % 3][0], fg: cb[i % 3][1], tagBg: cb[i % 3][2], tagFg: cb[i % 3][3], dl: (-i * 0.6).toFixed(1) + "s" }; });
+// NO VARAL: every capstone hangs on the clothesline. Text and counts come from roadmap.json.
+// Four of them (01, 02, 07, 10) belong to the little books at the top.
+const capCols = [[P.n, P.s], [P.s, P.n], [P.o, P.s], ["linear-gradient(" + P.e + " 14px," + P.n + " 14px)", P.s]];
+const capCard = (n, i) => {
+  const p = phasesR.find(x => x.n === n), done = p.items.filter(x => x.g === "done").length, going = p.items.some(x => x.g === "done" || x.g === "prog");
+  return { n, name: p.name, cap: p.cap || "Capstone not written yet", count: p.noItems ? "runs through every phase" : done + " of " + p.items.length + " done", status: p.noItems ? "all phases" : going ? "building now" : "up next", dot: going ? "currentColor" : "transparent", bg: capCols[i % 4][0], fg: capCols[i % 4][1], dl: (-i * 0.7).toFixed(1) + "s" };
+};
+const books = ["01", "02", "07", "10"];
+const livro = Object.fromEntries(books.map((n) => ["c" + n, capCard(n, 0)]));
+const onLine = phasesR.map((p) => p.n).filter((n) => n !== "★" && !books.includes(n));
+const varais = [[0, 5], [5, 9], [9]].map(([a, b], row) => ({ cards: onLine.slice(a, b).map((n, i) => capCard(n, i + row)) }));
 const pm = phasesR.find(x => x.n === "★");
 const capMain = { cap: pm.cap, count: pm.items.filter(x => x.g === "done").length + " of " + pm.items.length };
 const SD = "1101" + "11111111111111" + "0" + "111111111";
@@ -1419,7 +1473,10 @@ const curOpen = st.ph >= 0 && !!phasesR[st.ph];
 const turnR = "left:calc(100% - 100% / 12 - 3px);border:6px dashed " + P.s + ";border-left:0;border-radius:0 90px 90px 0", turnL = "left:calc(-26px + 3px);border:6px dashed " + P.s + ";border-right:0;border-radius:90px 0 0 90px";
 const mainLine = phasesR.filter(x => x.n !== "SEG" && x.n !== "BKP");
 const turnR2 = "left:calc(100% - 100% / 16 - 3px);border:16px solid " + P.o + ";border-left:0;border-radius:0 106px 106px 0";
-const line = { rows: [0, 1].map(k => { const st8 = mainLine.slice(k * 8, k * 8 + 8); return { stops: st8, dir: k % 2 ? "row-reverse" : "row", turn: k === 1 ? "display:none" : turnR2, trainCls: k === 0 ? "mt1" : "mt2", arcShow: k === 0 ? "" : "display:none" }; }), side: phasesR.filter(x => x.n === "SEG" || x.n === "BKP") };
+const line = { main: mainLine, rows: [0, 1].map(k => { const st8 = mainLine.slice(k * 8, k * 8 + 8); return { stops: st8, dir: k % 2 ? "row-reverse" : "row", turn: k === 1 ? "display:none" : turnR2, trainCls: k === 0 ? "mt1" : "mt2", arcShow: k === 0 ? "" : "display:none" }; }), side: phasesR.filter(x => x.n === "SEG" || x.n === "BKP") };
+const popOpen = rv === "1" && !!st.pop;
+const closePop = () => this.setState({ pop: false });
+const closeBg = e => { if (e.target === e.currentTarget) closePop(); };
 const curItems = cur.shown;
 const curEmpty = curItems.length === 0;
 const curEmptyText = cur.noItems ? "This one runs across all phases. Capstone: " + cur.cap : "Nothing in this filter for this phase.";
@@ -1427,11 +1484,30 @@ const fl = [["all", "ALL"], ["done", "DONE"], ["prog", "IN PROGRESS"], ["todo", 
 const filters = fl.map(f => ({ label: f[1], on: st.filt === f[0], bg: st.filt === f[0] ? P.s : P.n, fg: st.filt === f[0] ? P.n : P.s, pick: () => this.setState({ filt: f[0] }) }));
 const all = phasesR.reduce((a, p) => a.concat(p.items), []);
 const kanban = [["FEITO", "done", P.s], ["EM ANDAMENTO", "prog", P.e], ["A FAZER", "todo", P.o]].filter(k => st.filt === "all" || st.filt === k[1]).map(k => { const its = all.filter(x => x.g === k[1]); return { title: k[0], count: its.length, items: its, bg: k[2] }; });
-return { rmStats, clock, pal, morro, morroCur, board, streak, line, curOpen, walk, decisions, caps, capMain, stations, depCur, dsel, dnav, bat, tabs, tabTutor: st.tab === "tutor", tabCoach: st.tab === "coach", tabFichas: st.tab === "fichas", tabGiria: st.tab === "giria", tabMusica: st.tab === "musica", cards, stackCols, stack, broke, posts, phasesR, cur, curItems, curEmpty, curEmptyText, filters, kanban, v1: rv === "1", v2: rv === "2", v3: rv === "3", v4: rv === "4", v5: rv === "5", v6: rv === "6", c, f, L, T, toc, notes };
+return { popOpen, closePop, closeBg, notV1: rv !== "1", rmStats, clock, pal, morro, morroCur, board, streak, line, curOpen, walk, decisions, livro, varais, capMain, stations, depCur, dsel, dnav, bat, tabs, tabTutor: st.tab === "tutor", tabCoach: st.tab === "coach", tabFichas: st.tab === "fichas", tabGiria: st.tab === "giria", tabMusica: st.tab === "musica", cards, stackCols, stack, broke, posts, phasesR, cur, curItems, curEmpty, curEmptyText, filters, kanban, v1: rv === "1", v2: rv === "2", v3: rv === "3", v4: rv === "4", v5: rv === "5", v6: rv === "6", c, f, L, T, toc, notes };
 }
 }
 
 var page = window.mountDC(Component, { variant: "1" }, document.getElementById("tpl"), document.getElementById("app"));
+// Station sign: keep focus inside while it is open, close on Escape, then go back to the station.
+(function () {
+  var from = null, wasOpen = false, draw = page._render;
+  page._render = function () {
+    var open = !!page.state.pop;
+    if (open && !wasOpen) from = document.activeElement;
+    draw();
+    if (open === wasOpen) return;
+    wasOpen = open;
+    document.documentElement.style.overflow = open ? "hidden" : "";
+    var to = open ? document.getElementById("estacao-fechar") : from;
+    if (to && to.focus) to.focus({ preventScroll: true });
+  };
+  document.addEventListener("keydown", function (e) {
+    if (!page.state.pop) return;
+    if (e.key === "Escape") page.setState({ pop: false });
+    if (e.key === "Tab") { e.preventDefault(); document.getElementById("estacao-fechar").focus(); }
+  });
+})();
 setInterval(function () { page.setState({ tick: Date.now() }); }, 30000);
 </script>
 </body>

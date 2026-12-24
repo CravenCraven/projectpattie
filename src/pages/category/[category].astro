@@ -1,165 +1,77 @@
 ---
+// One page per topic. thoughts looks different: a sheet of paper for each one.
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PostCard from '../../components/PostCard.astro';
-import PageHeader from '../../components/PageHeader.astro';
-import { getCollection } from 'astro:content';
+import Panel from '../../components/Panel.astro';
+import PostList from '../../components/PostList.astro';
+import Sprite from '../../components/Sprite.astro';
+import { allPosts, meta, opening, seriesIn, slugify } from '../../lib/posts';
 
-export async function getStaticPaths() {
-  const categories = ['sysadmin','cybersecurity','hackerbox','tryhackme','devops','thoughts'];
-  return categories.map(category => ({ params: { category } }));
+export function getStaticPaths() {
+  return ['sysadmin', 'cybersecurity', 'hackerbox', 'tryhackme', 'devops', 'thoughts'].map((category) => ({ params: { category } }));
 }
-
-const slugify = (s: string) =>
-  s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 const { category } = Astro.params;
-const allPosts = await getCollection('blog', ({ data }) => !data.draft);
-const posts = allPosts.filter(p => p.data.category === category);
-
-// Bucket posts: those that belong to a series get grouped, others are standalone.
-type Post = (typeof posts)[number];
-const seriesGroups = new Map<string, Post[]>();
-const standalone: Post[] = [];
-
-for (const post of posts) {
-  const s = post.data.series;
-  if (s) {
-    if (!seriesGroups.has(s)) seriesGroups.set(s, []);
-    seriesGroups.get(s)!.push(post);
-  } else {
-    standalone.push(post);
-  }
-}
-
-// Sort each series by seriesOrder (ascending — readers start at Part 1).
-for (const list of seriesGroups.values()) {
-  list.sort((a, b) => (a.data.seriesOrder ?? 0) - (b.data.seriesOrder ?? 0));
-}
-
-// Sort standalone by date (newest first).
-standalone.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-
-// Order series by their newest part's date — newest series first.
-const seriesEntries = Array.from(seriesGroups.entries())
-  .map(([name, list]) => ({
-    name,
-    list,
-    newestDate: Math.max(...list.map(p => p.data.date.valueOf())),
-  }))
-  .sort((a, b) => b.newestDate - a.newestDate);
-
-const totalPostCount = posts.length;
+const posts = (await allPosts()).filter((p) => p.data.category === category);
+const series = category === 'thoughts' ? [] : seriesIn(posts);
+const single = posts.filter((p) => !series.some((s) => s.parts.includes(p)));
+const colors = ['green', 'yellow', 'pink'] as const;
 ---
-
-<BaseLayout title={`${category} — projectpattie;`}>
-  <PageHeader path={`/category/${category}`} sub="// category">{category}</PageHeader>
-  <div style="max-width:900px; margin:0 auto; padding:48px 24px 100px;">
-
-    {totalPostCount === 0 ? (
-      <div style="border:1px solid var(--bd); border-radius:6px; padding:32px; text-align:center; color:var(--dimmer); font-size:13px;">
-        coming soon — check back shortly.
-      </div>
-    ) : (
-      <div style="display:flex; flex-direction:column; gap:36px;">
-
-        {seriesEntries.map(({ name, list }) => (
-          <a href={`/series/${slugify(name)}`} class="cat-series-card">
-            <div class="cat-section-label">// <span>series</span> {name} <span class="cat-section-count">{list.length} parts</span></div>
-            <div class="cat-series-titles">
-              {list.slice(0, 3).map(post => (
-                <div class="cat-series-line">
-                  <span class="cat-series-order">{String(post.data.seriesOrder ?? 0).padStart(2, '0')}</span>
-                  {post.data.title}
-                </div>
-              ))}
-              {list.length > 3 && <div class="cat-series-line cat-series-more">+ {list.length - 3} more</div>}
-            </div>
-            <div class="cat-series-cta">open the series →</div>
-          </a>
+<BaseLayout title={`${category} — projectpattie;`} description={`Craven's ${category === 'thoughts' ? 'thoughts, written down' : `${category} posts`}.`}>
+  <main class="w">
+    {category === 'thoughts' ? (
+      <>
+        <div class="th"><h1 class="rh">thoughts</h1><div class="fg"><Sprite name="frog" px={10} /></div></div>
+        {posts.map((p) => (
+          <article class="paper">
+            <span class="m">{meta(p)}</span>
+            <h2><a href={`/blog/${p.slug}/`}>{p.data.title}</a></h2>
+            <p class="op">{opening(p)}</p>
+            <a class="btn" href={`/blog/${p.slug}/`} aria-label={`Keep reading ${p.data.title}`}>Keep reading</a>
+          </article>
         ))}
-
-        {standalone.length > 0 && (
-          <section>
-            {seriesEntries.length > 0 && (
-              <div class="cat-section-label">// <span>standalone</span> posts</div>
-            )}
-            <div class="cat-cards">
-              {standalone.map(post => (
-                <PostCard
-                  title={post.data.title}
-                  description={post.data.description}
-                  slug={post.slug}
-                  date={post.data.date}
-                  category={post.data.category}
-                  readTime={post.data.readTime}
-                />
-              ))}
-            </div>
-          </section>
+      </>
+    ) : (
+      <>
+        <h1 class="rh">{category}</h1>
+        {!posts.length && <p class="gap">Coming soon. Check back shortly.</p>}
+        {series.length > 0 && (
+          <div class:list={['gap', { duo: series.length > 1 }]}>
+            {series.map((s, i) => (
+              <Panel title={s.name} color={colors[i % 3]} flip={i % 2 === 1}>
+                <p class="m">{s.parts.length} parts</p>
+                <ol class="first">
+                  {s.parts.slice(0, 3).map((p, n) => <li><span class="n">{p.data.seriesOrder ?? n + 1}</span><a href={`/blog/${p.slug}/`}>{p.data.title}</a></li>)}
+                </ol>
+                <a class="btn" href={`/series/${slugify(s.name)}/`} aria-label={`Open the series ${s.name}`}>Open the series</a>
+              </Panel>
+            ))}
+          </div>
         )}
-      </div>
+        {single.length > 0 && (
+          <div class="gap"><Panel title={series.length ? 'Single posts' : 'Posts'} color={series.length === 2 ? 'pink' : 'yellow'}><PostList posts={single} /></Panel></div>
+        )}
+      </>
     )}
-  </div>
+  </main>
 </BaseLayout>
 
 <style>
-  .cat-section-label {
-    color: var(--a3);
-    font-size: 11px;
-    letter-spacing: .15em;
-    text-transform: uppercase;
-    margin: 0 0 16px;
-    font-family: 'Source Code Pro', monospace;
-  }
-  .cat-section-label span { color: var(--dimmer); }
-  .cat-section-count {
-    color: var(--dimmer);
-    margin-left: 8px;
-    font-size: 10px;
-    letter-spacing: .12em;
-  }
-  .cat-cards {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .cat-series-card {
-    display: block;
-    text-decoration: none;
-    border: 1px solid var(--bd);
-    border-left: 3px solid var(--a3);
-    border-radius: 6px;
-    background: var(--card);
-    padding: 18px 20px;
-    transition: border-color .2s, background .2s;
-  }
-  .cat-series-card:hover {
-    border-color: var(--a3);
-    background: var(--bd);
-    text-decoration: none;
-  }
-  .cat-series-card .cat-section-label { margin-bottom: 14px; }
-  .cat-series-titles {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    margin-bottom: 14px;
-  }
-  .cat-series-line {
-    color: var(--tx);
-    font-size: 13px;
-    font-family: 'Source Code Pro', monospace;
-  }
-  .cat-series-order {
-    color: var(--a3);
-    margin-right: 10px;
-    font-size: 12px;
-  }
-  .cat-series-more { color: var(--dimmer); }
-  .cat-series-cta {
-    color: var(--a1);
-    font-size: 12px;
-    letter-spacing: .08em;
-    font-family: 'Source Code Pro', monospace;
+  .th{display:flex;justify-content:space-between;align-items:flex-end}
+  .fg{margin:0 8% -22px 0;position:relative;z-index:1}
+  .paper{position:relative;background:var(--cream);color:var(--bg);padding:34px 40px 36px;margin-top:22px;box-shadow:9px 9px 0 var(--river)}
+  .paper + .paper{margin-top:44px}
+  .paper:nth-of-type(odd){margin-right:5%}
+  .paper:nth-of-type(even){margin-left:5%;box-shadow:-9px 9px 0 var(--river)}
+  .paper .m{color:#5a4a2c}
+  .paper h2{color:var(--bg);font-size:clamp(29px,4.4vw,46px);line-height:1.05;margin:6px 0 14px}
+  .paper h2 a{text-decoration:none}
+  .paper h2 a:hover{text-decoration:underline}
+  .op{font-size:19px;line-height:1.6;max-width:720px}
+  .paper .btn{background:var(--frogdk);color:var(--head)}
+  .paper .btn:hover{background:var(--bg)}
+  @media(max-width:760px){
+    .paper:nth-of-type(n){padding:26px 20px 28px;margin-left:0;margin-right:0;box-shadow:5px 6px 0 var(--river)}
+    .op{font-size:17px}
+    .fg :global(svg){width:63px;height:56px}
   }
 </style>

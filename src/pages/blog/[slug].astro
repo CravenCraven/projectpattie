@@ -9,6 +9,18 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content } = await post.render();
+
+// Every published post in the same series, oldest first, for the list at the end.
+const seriesParts = post.data.series
+  ? (await getCollection("blog", ({ data }) => !data.draft && data.series === post.data.series))
+      .sort((a, b) => (a.data.seriesOrder ?? 0) - (b.data.seriesOrder ?? 0))
+      .map((p, i) => ({
+        title: p.data.title,
+        order: p.data.seriesOrder ?? i + 1,
+        url: `/blog/${p.slug}/`,
+        current: p.slug === post.slug,
+      }))
+  : [];
 ---
 
 <PostLayout
@@ -17,6 +29,8 @@ const { Content } = await post.render();
   date={post.data.date}
   category={post.data.category}
   readTime={post.data.readTime}
+  series={post.data.series}
+  parts={seriesParts}
 >
   <Content />
 </PostLayout>

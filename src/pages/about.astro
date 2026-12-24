@@ -1,37 +1,61 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PageHeader from '../components/PageHeader.astro';
-
-const paragraphs = [
-  "This is a working log and a portfolio at the same time. Everything here is something I ran, broke, and fixed, usually in that order. If a post exists it's because I got stuck and decided writing it out was cheaper than relearning it in six months.",
-  "I came up through helpdesk and sysadmin work, which is a good education in what actually goes wrong and how people describe it when it does. Security stayed with me from that: you stop asking only whether something works and start asking who else can reach it, and what it does when it falls over. These days I'm working in DevOps, which mostly means I've stopped fixing servers one at a time and started building the thing that fixes them.",
-  "The terminal is my favourite place to work. Most of what I know I learned there, badly at first. I like building things, and I like the stretch where a new tool makes no sense yet and every error message is a stranger. That part never gets old, and I've never been at risk of running out of things I don't understand.",
-  "I like showing people how something got solved even more than solving it. Most of what I write is the road map I wish I'd had going in: what I tried, what didn't work, and the order it finally made sense in. Nobody needs another explanation that skips the part where it went wrong.",
-];
+import Footer from '../components/Footer.astro';
+import Sprite from '../components/Sprite.astro';
+import '../styles/about.css';
 ---
-
 <BaseLayout
   title="about me — projectpattie;"
-  description="I'm Craven. I write down what breaks — a working log of sysadmin, security, and DevOps work."
+  description="I'm Craven. I'm learning Brazilian Portuguese and Kubernetes at the same time, and one of them keeps explaining the other."
+  bare
 >
-  <PageHeader path="/about" sub="// whoami, the long version">
-    I'm Craven. I write down <em>what breaks</em>.
-  </PageHeader>
-
-  <div class="copy">
-    {paragraphs.map(p => <p>{p}</p>)}
-  </div>
+<div class="w"><div class="hero"><div class="st"><div class="in"><h1>About me</h1>
+<div class="two"><p>I'm Craven. I'm learning Brazilian Portuguese and Kubernetes at the same time, and one of them keeps explaining the other.</p>
+<p>I froze on a kubectl command once, and it felt exactly like getting stuck halfway through a sentence in Portuguese. Then it clicked. A command is a sentence.</p></div></div></div></div></div>
+<section class="pond" aria-label="The same sentence in Portuguese and in kubectl"><div class="w"><div class="say" data-hops="pads"><span class="y" data-hop lang="pt-BR" style="--d:-0.0s"><b>Eu</b><small>who</small></span>
+<span data-hop style="--d:-2.0s"><b>kubectl</b><small>who</small></span>
+<span class="y" data-hop lang="pt-BR" style="--d:-0.9s"><b>edito</b><small>does what</small></span>
+<span data-hop style="--d:-2.9s"><b>edit</b><small>does what</small></span>
+<span class="y" data-hop lang="pt-BR" style="--d:-1.8s"><b>a foto</b><small>to what</small></span>
+<span data-hop style="--d:-3.8s"><b>deployment</b><small>to what</small></span>
+<span class="y" data-hop lang="pt-BR" style="--d:-2.7s"><b>antiga</b><small>which one</small></span>
+<span data-hop style="--d:-4.7s"><b>test</b><small>which one</small></span><div class="jump"><Sprite name="frog" /></div></div>
+<div class="cap"><p>The yellow pads say "I edit the old photo." The green ones tell Kubernetes to edit a deployment called test. Same shape, new words.</p><a class="more" href="/blog/portuguese-taught-me-kubernetes/">Portuguese Taught Me Kubernetes</a></div></div></section>
+<div class="down" data-down><main class="w">
+<div class="gap" data-perch=".9"><section class="st has">
+<h2 class="hb">How I got here</h2>
+<div class="in"><ol class="path"><li><h3>Help desk</h3>
+<p>About ten years ago. It's where you learn that most problems are people problems wearing a technical costume.</p></li>
+<li><h3>Sysadmin</h3>
+<p>I got comfortable there. Comfortable enough that I could feel myself starting to coast.</p></li>
+<li><h3>KubeCraft</h3>
+<p>I knew what a pipeline was. I had never built one that mattered. So I joined a course where the homework is a homelab you build, break and fix yourself.</p></li>
+<li><h3>DevOps</h3>
+<p>I've stopped fixing servers one at a time and started building the thing that fixes them.</p></li></ol></div></section></div>
+<div class="gap" data-perch=".5"><section class="st has odd">
+<h2 class="hb y">Homelab Brasil</h2>
+<div class="in"><div class="lab2"><div><p class="lead">This is my passion project. I'm learning carioca Portuguese, the way they speak it in Rio, because that's where my ear went and I'm not fighting it.</p><p>It's the place I learn it in, and I run it myself. The course teaches me the pattern. This is where I find out whether I actually understood it.</p><a class="btn" href="/brasil/demo/">Open Homelab Brasil</a></div>
+<dl><dt>A tutor</dt><dd>An AI I can practice with that never leaves my house.</dd>
+<dt>Music</dt><dd>My own streaming server. I tested it with bossa nova, obviously.</dd>
+<dt>A whole textbook</dt><dd>Pulled out of the ebook, one lesson at a time, down to the birthday song.</dd></dl></div></div></section></div>
+<div class="gap" data-perch=".84"><section class="st has">
+<h2 class="hb p">Things to know about me</h2>
+<div class="in"><div class="facts">
+<div class="fact"><Sprite name="laptop" /><div><h3>I'm one of those Apple people</h3>
+<p>My whole life. The upgrades, the trade-in emails, all of it. The first time I put Linux on a Mac it felt like vandalism. Then it booted. Then it was fast.</p><a class="more" href="/blog/not-ready-a-love-story/">NotReady: A Love Story</a></div></div>
+<div class="fact"><Sprite name="terminal" /><div><h3>I'd rather be in the terminal</h3>
+<p>Most of what I know I learned there, badly at first. I once spent three days losing a fight with vim. I still use Neovim.</p><a class="more" href="/blog/n8n-authentik-sso/">The three days in question</a></div></div>
+<div class="fact"><Sprite name="star" /><div><h3>I turned studying into GTA</h3>
+<p>My 60-day sprint was living in a notebook, three browser tabs, a spreadsheet and my head. So I built one screen for it. Clear a whole day and you earn a star.</p><a class="more" href="/blog/the-tracker-i-built-for-the-kubecraft-winter-sprint/">See the tracker</a></div></div>
+<div class="fact"><Sprite name="lock" /><div><h3>I always ask who else can get in</h3>
+<p>That's what security did to me. It's not enough that something works. I want to know who can reach it. So I run Wazuh, a security monitoring platform, on my own cluster, behind its own login.</p><a class="more" href="/blog/pentesting-lab-part-1/">Build your own pentesting lab</a></div></div></div></div></section></div>
+<div class="gap" data-perch=".12"><section class="st odd"><div class="in why"><h2>I like showing people how something got solved even more than solving it.</h2><p>Most of what I write is the road map I wish I'd had going in: what I tried, what didn't work, and the order it finally made sense in. Nobody needs another explanation that skips the part where it went wrong.</p></div></section></div>
+</main>
+  <Footer />
+  <div class="jump"><Sprite name="frog" /></div>
+</div>
 </BaseLayout>
 
-<style>
-  .copy{max-width:780px;margin:0 auto;padding:52px 24px 72px}
-  .copy p{font-size:17px;line-height:1.85;color:var(--tx);margin-bottom:26px;padding-left:22px;border-left:4px dashed var(--a1)}
-  .copy p:nth-child(2){border-left-color:var(--a2)}
-  .copy p:nth-child(3){border-left-color:var(--a3)}
-  .copy p:nth-child(4){border-left-color:var(--a4)}
-  .copy p:last-child{margin-bottom:0}
-
-  @media(max-width:900px){
-    .copy{padding-left:18px;padding-right:18px}
-  }
-</style>
+<script>
+  import '../scripts/pond.js';
+</script>

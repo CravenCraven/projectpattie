@@ -1,0 +1,187 @@
+[
+  {
+    "name": "KubeCraft homelab",
+    "key": "kubecraft",
+    "repo": "https://github.com/CravenCraven/homelab-kubecraft",
+    "page": "/kubecraft/",
+    "groups": [
+      {
+        "name": "Apps",
+        "items": [
+          {
+            "slug": "capstone-audiobookshelf",
+            "title": "Audiobookshelf through GitOps",
+            "short": "Audiobookshelf",
+            "text": "I deployed Audiobookshelf to my k3s homelab using nothing but Git and Flux, gave it storage that survives restarts, stopped it running as root, and put it on the public internet."
+          },
+          {
+            "slug": "jellyfin",
+            "title": "Jellyfin",
+            "short": "Jellyfin",
+            "text": "Jellyfin is my media server."
+          },
+          {
+            "slug": "jellyfin-adding-media",
+            "title": "Adding media to Jellyfin",
+            "short": "Adding media to Jellyfin",
+            "text": "Copies a movie or show from my Mac into Jellyfin's media volume on the cluster, then gets Jellyfin to show it."
+          },
+          {
+            "slug": "n8n",
+            "title": "Deploying n8n on the homelab, start to finish",
+            "short": "n8n",
+            "text": "If I had to rebuild n8n from nothing, this file is enough."
+          },
+          {
+            "slug": "wallabag",
+            "title": "Deploying Wallabag on the homelab, start to finish",
+            "short": "Wallabag",
+            "text": "If I had to rebuild Wallabag from nothing, this file is enough."
+          }
+        ]
+      },
+      {
+        "name": "Getting apps online",
+        "items": [
+          {
+            "slug": "exercise-ingress-with-traefik",
+            "title": "Ingress with Traefik",
+            "short": "Ingress with Traefik",
+            "text": "Getting Grafana onto grafana.projectpattie.com through Traefik."
+          },
+          {
+            "slug": "expose-an-app-with-cloudflare-tunnel",
+            "title": "Exposing an app with Cloudflare Tunnel",
+            "short": "Cloudflare Tunnel",
+            "text": "Getting an app from \"port-forward only\" to \"live on the internet over HTTPS\", without opening a single port on the router."
+          },
+          {
+            "slug": "opentofu",
+            "title": "Managing Cloudflare DNS with OpenTofu",
+            "short": "OpenTofu",
+            "text": "How I moved those records into OpenTofu, encrypted the state, stored it in my own cluster, and pulled the secrets from Vaultwarden so I never paste them."
+          },
+          {
+            "slug": "authentik",
+            "title": "Authentik, and putting an app behind it with Traefik ForwardAuth",
+            "short": "Authentik",
+            "text": "How I deployed Authentik as the lab's identity provider and then put n8n behind it."
+          }
+        ]
+      },
+      {
+        "name": "Keeping it running",
+        "items": [
+          {
+            "slug": "app-unreachable-node-not-ready",
+            "title": "When an app goes down and the replacement pod will not start",
+            "short": "App down, node not ready",
+            "text": "On 5 October I found Linkding down."
+          },
+          {
+            "slug": "managing-secrets-with-sops",
+            "title": "When a secret only exists because I typed it",
+            "short": "Secrets with SOPS",
+            "text": "On 5 October I created tunnel-credentials by hand and wrote in my own runbook that it broke my rule."
+          },
+          {
+            "slug": "renovate",
+            "title": "Automated image updates with Renovate",
+            "short": "Renovate",
+            "text": "I set up Renovate as a CronJob in my k3s cluster."
+          },
+          {
+            "slug": "uptime-kuma-ntfy-alerts",
+            "title": "Uptime Kuma alerts to ntfy",
+            "short": "Uptime Kuma alerts",
+            "text": "Uptime Kuma checks my apps every 60 seconds. When one goes down, it sends a push alert to my phone."
+          }
+        ]
+      },
+      {
+        "name": "Status dashboard",
+        "items": [
+          {
+            "slug": "status-dashboard-monitoring",
+            "title": "Monitoring for the status dashboard",
+            "short": "1. Monitoring",
+            "text": "Getting Prometheus to see everything."
+          },
+          {
+            "slug": "status-dashboard-data-contract",
+            "title": "Data contract for the status dashboard",
+            "short": "2. Data contract",
+            "text": "I did not start with code. I started with a table."
+          },
+          {
+            "slug": "status-dashboard-backend",
+            "title": "Backend (FastAPI)",
+            "short": "3. Backend",
+            "text": "This was my first FastAPI app and my first real Python project."
+          },
+          {
+            "slug": "status-dashboard-frontend",
+            "title": "Frontend",
+            "short": "4. Frontend",
+            "text": "Every step I did to put live numbers on my status page."
+          },
+          {
+            "slug": "status-dashboard-container",
+            "title": "Container and CI",
+            "short": "5. Container and CI",
+            "text": "This was my first Dockerfile for my own app and my first GitHub Actions workflow."
+          },
+          {
+            "slug": "status-dashboard-deploy",
+            "title": "Deploying the status dashboard",
+            "short": "6. Deploy",
+            "text": "After Phase 5 I had an image on GHCR and nothing running it."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Brasil homelab",
+    "key": "brasil",
+    "repo": "https://github.com/CravenCraven/homelab-brasil",
+    "page": "/brasil/demo/",
+    "groups": [
+      {
+        "name": "",
+        "items": [
+          {
+            "slug": "phase-0-verify",
+            "title": "Phase 0, verify what's running",
+            "short": "Phase 0, verify what's running",
+            "text": "The checks I ran on Nov 27, 2026 to see what was actually running in my Brasil homelab."
+          },
+          {
+            "slug": "tutor-personas-modelfiles",
+            "title": "Write the Tutor persona Modelfiles",
+            "short": "Tutor persona Modelfiles",
+            "text": "How I wrote the three Tutor personas (carioca, corretor and drill) as Ollama Modelfiles."
+          },
+          {
+            "slug": "tutor-personas-flux",
+            "title": "Get the Tutor personas on the cluster with Flux",
+            "short": "Tutor personas with Flux",
+            "text": "How I got Flux to apply the Tutor personas ConfigMap and Job."
+          },
+          {
+            "slug": "musica-public",
+            "title": "Música public (Cloudflare Tunnel + Access)",
+            "short": "Música public",
+            "text": "The steps I ran on Nov 7, 2026 to put Música (Navidrome) on the internet."
+          },
+          {
+            "slug": "brasil-demo-page",
+            "title": "Changing the Brasil demo page",
+            "short": "Brasil demo page",
+            "text": "How I rebuilt projectpattie.com/brasil/demo from Mockup v5, and how to change it again without the same surprises."
+          }
+        ]
+      }
+    ]
+  }
+]

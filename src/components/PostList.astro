@@ -1,0 +1,15 @@
+---
+// Posts as a list: date, title, description. numbered shows each post's part number.
+import { meta, type Post } from '../lib/posts';
+interface Props { posts: Post[]; numbered?: boolean }
+const { posts, numbered = false } = Astro.props;
+const List = numbered ? 'ol' : 'ul';
+---
+<List class:list={['list', { num: numbered }]}>
+  {posts.map((p, i) => (
+    <li>
+      {numbered && <span class="n">{p.data.seriesOrder ?? i + 1}</span>}
+      <a href={`/blog/${p.slug}/`}><span class="m">{meta(p)}</span><b>{p.data.title}</b><p>{p.data.description}</p></a>
+    </li>
+  ))}
+</List>

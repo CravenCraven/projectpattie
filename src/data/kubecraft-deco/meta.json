@@ -23,7 +23,6 @@
     "intro": "Three laptops that were in a drawer. None of them broken, just no longer getting updates.",
     "totals": "3 NODES · 64 GB RAM · AMD64 + ARM64 · 1 CONTROL PLANE"
   },
-  "capstonesIntro": "The capstones I'm building next, one for each skill I want to prove.",
   "decisionsIntro": "Ten calls I made, why, and what each one cost.",
   "buildLogSlugs": [
     "automated-image-updates-with-renovate",

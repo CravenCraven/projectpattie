@@ -1,0 +1,129 @@
+{
+  "name": "STATUS DASHBOARD",
+  "label": "ALMOST DONE",
+  "live": "https://status.projectpattie.com",
+  "code": "https://github.com/CravenCraven/status-dashboard",
+  "image": "/images/status-dashboard.jpg",
+  "imageAlt": "The status dashboard, showing 78 pods running and 3 of 3 nodes ready",
+  "text": "One page that answers \"is the lab up?\" No login, no kubectl. Every number is real, and it comes from the cluster that hosts the page.",
+  "numbers": [
+    [
+      "3/3",
+      "nodes ready"
+    ],
+    [
+      "78",
+      "pods running"
+    ],
+    [
+      "13",
+      "live apps"
+    ],
+    [
+      "0",
+      "open ports"
+    ]
+  ],
+  "parts": [
+    {
+      "title": "Prometheus Was Running. Why Wasn't It Watching Anything?",
+      "url": "/blog/prometheus-was-running-why-wasnt-it-watching-anything/"
+    },
+    {
+      "title": "My Status Page Needed 21 Numbers",
+      "url": "/blog/my-status-page-needed-21-numbers/"
+    },
+    {
+      "title": "One Dead Port-Forward Took Down My Whole Status API",
+      "url": "/blog/one-dead-port-forward-took-down-my-status-api/"
+    },
+    {
+      "title": "My Status Page Broke and Still Looked Perfect",
+      "url": "/blog/my-status-page-broke-and-still-looked-perfect/"
+    },
+    {
+      "title": "One Image, Two CPU Types, and a Unicorn",
+      "url": "/blog/one-image-two-cpu-types-and-a-unicorn/"
+    },
+    {
+      "title": "I Found Out I Deployed the Wrong Version",
+      "url": "/blog/i-found-out-i-deployed-the-wrong-version/"
+    }
+  ],
+  "done": [
+    {
+      "title": "Jellyfin",
+      "text": "A media server, running, public, and with nothing in it. I forgot the media. Part 2 fixes that.",
+      "links": [
+        {
+          "label": "Part 1",
+          "url": "/blog/jellyfin-on-k3s/"
+        },
+        {
+          "label": "Part 2",
+          "url": "/blog/jellyfin-part-2-adding-media/"
+        },
+        {
+          "label": "Runbook",
+          "url": "/runbooks/jellyfin/"
+        }
+      ]
+    },
+    {
+      "title": "DNS as code",
+      "text": "Seventeen DNS records made by hand and written down nowhere. OpenTofu runs them now, and not one app went offline.",
+      "links": [
+        {
+          "label": "Post",
+          "url": "/blog/flux-runs-my-cluster-whos-watching-my-dns/"
+        },
+        {
+          "label": "Runbook",
+          "url": "/runbooks/opentofu/"
+        }
+      ]
+    },
+    {
+      "title": "The update bot",
+      "text": "Renovate checks every image every hour and opens a pull request. The first thing it found broken was me.",
+      "links": [
+        {
+          "label": "Post",
+          "url": "/blog/automated-image-updates-with-renovate/"
+        },
+        {
+          "label": "Runbook",
+          "url": "/runbooks/renovate/"
+        }
+      ]
+    },
+    {
+      "title": "One login for the lab",
+      "text": "n8n on its own Postgres, with Authentik standing in front of it. Three days, four parts, and every mistake I made on the way.",
+      "links": [
+        {
+          "label": "Post",
+          "url": "/blog/n8n-authentik-sso/"
+        },
+        {
+          "label": "Runbook",
+          "url": "/runbooks/authentik/"
+        }
+      ]
+    },
+    {
+      "title": "Audiobookshelf capstone",
+      "text": "Can I deploy an app with nothing but git? Yes. Four things broke first.",
+      "links": [
+        {
+          "label": "Post",
+          "url": "/blog/kubecraft-capstone-audiobookshelf/"
+        },
+        {
+          "label": "Runbook",
+          "url": "/runbooks/capstone-audiobookshelf/"
+        }
+      ]
+    }
+  ]
+}

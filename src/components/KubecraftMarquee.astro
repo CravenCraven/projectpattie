@@ -1,0 +1,122 @@
+---
+// The theater marquee on the KubeCraft page: the capstone that's playing now, the ones coming up, and what's already done.
+// Words live in src/data/kubecraft-deco/: capstones.json (the first one is on the marquee) and marquee.json.
+import capstones from '../data/kubecraft-deco/capstones.json';
+import show from '../data/kubecraft-deco/marquee.json';
+import CapstoneArt from './CapstoneArt.astro';
+
+const [, ...others] = capstones;
+const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const word = (n: number) => (words[n] ?? String(n)).toUpperCase();
+const bulbs = Array.from({ length: 26 });
+---
+<section id="projects">
+  <div class="mq-now">
+    <div class="mq-in">
+      <div class="mq-sign">
+        <div class="mq-bulbs" aria-hidden="true">{bulbs.map(() => <i></i>)}</div>
+        <div class="mq-name"><div>NOW SHOWING</div><h2>{show.name}</h2></div>
+        <div class="mq-bulbs" aria-hidden="true">{bulbs.map(() => <i></i>)}</div>
+      </div>
+
+      <div class="mq-show">
+        <div class="mq-pic">
+          <a class="mq-shot" href={show.live}><img src={show.image} alt={show.imageAlt} width="960" height="600" /></a>
+          <div class="mq-btns"><a class="on" href={show.live}>Open it live</a><a href={show.code}>See the code</a></div>
+          <div class="mq-nums">{show.numbers.map(([n, what]) => <div><b>{n}</b><span>{what}</span></div>)}</div>
+        </div>
+        <div class="mq-about">
+          <div class="mq-tags"><span class="mq-tag">CAPSTONE 1</span><span class="mq-tag on">{show.label}</span></div>
+          <p class="mq-lead">{show.text}</p>
+          <h3>HOW I BUILT IT, IN {word(show.parts.length)} PARTS</h3>
+          <ol>{show.parts.map((p, i) => <li><span>{i + 1}</span><a href={p.url}>{p.title}</a></li>)}</ol>
+        </div>
+      </div>
+
+      <div class="mq-h"><h3>THE OTHER {word(others.length)} CAPSTONES</h3><p>One for each skill I want to prove.</p></div>
+      <div class="mq-posters">
+        {others.map((c, i) => (
+          <article>
+            {c.art && <div class="mq-art"><CapstoneArt name={c.art} /></div>}
+            <div class="mq-txt">
+              <span class="mq-row"><span class="mq-no">CAPSTONE {i + 2}</span><span class:list={['mq-tag', { on: c.status === 'BUILDING NOW' }]}>{c.status}</span></span>
+              <h4>{c.title}</h4>
+              <span class="mq-area">{c.area}</span>
+              <p>{c.text}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <div class="mq-done">
+    <div class="mq-in">
+      <div class="mq-h"><h3>ALREADY PLAYED</h3><p>What I built along the way. All of it done.</p></div>
+      <ul>
+        {show.done.map((d) => (
+          <li><b>{d.title}</b><span class="mq-what">{d.text}</span><span class="mq-links">{d.links.map((l) => <a href={l.url} aria-label={`${d.title}: ${l.label}`}>{l.label}</a>)}</span></li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  #projects{--ink:#111314;--peach:#fdd4bd;--pink:#f37f94;--green:#afd472;overflow-x:clip;font-size:18px;line-height:1.5}
+  .mq-now{padding:56px 24px}
+  .mq-in{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+  h2,h3,h4,p,ul,ol{margin:0;padding:0}
+  ul,ol{list-style:none}
+  h2,h3,h4,b{font-family:Limelight,serif;font-weight:400}
+  .mq-sign{background:var(--ink);color:var(--peach);padding:14px 0;border:6px double var(--pink)}
+  .mq-bulbs{display:flex;justify-content:space-between;padding:0 6px}
+  .mq-bulbs i{width:12px;height:12px;flex:0 1 12px;border-radius:50%;background:var(--peach)}
+  .mq-bulbs i:nth-child(even){background:var(--pink)}
+  .mq-name{padding:14px 24px 12px;text-align:center}
+  .mq-name div{font-family:'Poiret One',sans-serif;font-size:24px;letter-spacing:.3em;color:var(--green)}
+  .mq-name h2{margin-top:4px;font-size:clamp(36px,6.4vw,76px);line-height:1.05;letter-spacing:.04em}
+  .mq-show{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+  .mq-pic{flex:1.4 1 min(100%,500px);min-width:0;display:flex;flex-direction:column;gap:16px}
+  .mq-shot{display:block;border:6px double var(--ink);padding:8px}
+  .mq-shot img{display:block;width:100%;height:auto}
+  .mq-btns{display:flex;flex-wrap:wrap;gap:12px}
+  .mq-btns a{border:2px solid var(--ink);color:var(--ink);padding:10px 20px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
+  .mq-btns .on{background:var(--ink);color:var(--peach)}
+  .mq-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;text-align:center}
+  .mq-nums div{border:2px solid var(--ink);padding:12px 4px}
+  .mq-nums div:first-child{background:var(--green)}
+  .mq-nums div:last-child{background:var(--pink)}
+  .mq-nums b{display:block;font-size:36px;line-height:1.1}
+  .mq-nums span{font-size:16px;font-weight:400}
+  .mq-about{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:12px}
+  .mq-tags{display:flex;gap:10px;flex-wrap:wrap}
+  .mq-tag{font:600 13px 'IBM Plex Mono',monospace;padding:3px 9px;border:1px solid var(--ink);white-space:nowrap}
+  .mq-tag.on{background:var(--ink);color:var(--peach)}
+  .mq-lead{font-size:22px;line-height:1.4}
+  .mq-about h3{margin-top:8px;font:600 20px 'Poiret One',sans-serif;letter-spacing:.14em}
+  .mq-about li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:baseline;border-bottom:1px solid var(--ink);padding:7px 0}
+  .mq-about li span{font:400 22px Limelight,serif}
+  .mq-about li a{font-weight:400;font-size:17px}
+  .mq-h{text-align:center}
+  .mq-now .mq-h{margin-top:42px}
+  .mq-h h3{font-size:42px;letter-spacing:.06em;line-height:1.15}
+  .mq-h p{margin-top:6px;font-weight:400;font-size:19px}
+  .mq-posters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+  .mq-posters article{border:3px solid var(--ink);padding:8px;display:flex;flex-direction:column}
+  .mq-art{border:2px solid var(--ink);height:260px;overflow:hidden}
+  .mq-txt{padding:14px 10px 10px;display:flex;flex-direction:column;gap:7px}
+  .mq-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .mq-no{font:600 14px 'IBM Plex Mono',monospace}
+  .mq-txt h4{font-size:27px;line-height:1.12}
+  .mq-area{font:600 16px 'Poiret One',sans-serif;letter-spacing:.14em}
+  .mq-txt p{font-weight:400;font-size:17px}
+  .mq-done{background:var(--ink);color:var(--peach);padding:52px 24px}
+  .mq-done .mq-in{gap:18px}
+  .mq-done li{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;padding:13px 0;border-bottom:1px solid rgba(253,212,189,.4)}
+  .mq-done b{font-size:25px;flex:0 0 290px;line-height:1.2}
+  .mq-what{flex:1 1 380px;min-width:0;font-weight:400}
+  .mq-links{display:flex;flex-wrap:wrap;gap:6px 20px}
+  .mq-links a{color:var(--green);font-size:17px;padding:4px 0}
+  @media(max-width:560px){.mq-done b{flex-basis:100%}.mq-what{flex-basis:100%}}
+</style>

@@ -3,11 +3,11 @@
 // Everything on this page comes from src/data/kubecraft-deco/. Edit the data, not the page.
 // The old page's data is still in src/data/kubecraft/, untouched.
 import { getCollection } from 'astro:content';
+import KubecraftMarquee from '../components/KubecraftMarquee.astro';
 import meta from '../data/kubecraft-deco/meta.json';
 import steps from '../data/kubecraft-deco/walkthrough.json';
 import hardware from '../data/kubecraft-deco/hardware.json';
 import stack from '../data/kubecraft-deco/stack.json';
-import capstones from '../data/kubecraft-deco/capstones.json';
 import incidents from '../data/kubecraft-deco/incidents.json';
 import decisions from '../data/kubecraft-deco/decisions.json';
 import roadmap from '../data/kubecraft-deco/roadmap.json';
@@ -271,7 +271,7 @@ a{color:#111314}a:hover{color:#111314}
 </div>
 </section>
 
-<section id="stack" style="background: #111314; color: #fdd4bd; padding: 56px 24px; border-top: 6px double #f37f94; border-bottom: 6px double #f37f94">
+<section id="stack" style="overflow-x: clip; background: #111314; color: #fdd4bd; padding: 56px 24px; border-top: 6px double #f37f94; border-bottom: 6px double #f37f94">
 <div style="max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
 <h2 class="h2">THE STACK</h2>
 <div style="display: grid; grid-template-columns: 1fr 1fr 110px; gap: 0 16px; font-size: 17px">
@@ -379,19 +379,7 @@ a{color:#111314}a:hover{color:#111314}
 </div>
 </section>
 
-<section id="projects" style="padding: 0 24px 64px">
-<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
-<h2 class="h2">CAPSTONES</h2>
-<p style="margin: 0; text-align: center; font-weight: 400">{meta.capstonesIntro}</p>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px">
-{capstones.map(c => (
-<article style="border: 6px double #111314; padding: 20px; display: flex; flex-direction: column; gap: 8px"><span style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap"><span style="font-family: 'Poiret One', sans-serif; letter-spacing: 0.14em; background: #f37f94; padding: 0 8px">{c.area}</span>{c.status === 'BUILDING NOW'
-  ? <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: #111314; color: #fdd4bd; padding: 2px 8px">{c.status}</span>
-  : <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; border: 1px solid #111314; padding: 1px 8px">{c.status}</span>}</span><h3 style="margin: 0; font-family: Limelight, serif; font-weight: 400; font-size: 26px">{c.title}</h3><p style="margin: 0; font-weight: 400">{c.text}</p></article>
-))}
-</div>
-</div>
-</section>
+<KubecraftMarquee />
 
 <section id="broke" style="background: #111314; color: #fdd4bd; padding: 56px 24px; border-top: 6px double #f37f94; border-bottom: 6px double #f37f94">
 <div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
@@ -454,9 +442,6 @@ a{color:#111314}a:hover{color:#111314}
 <a class="btn" href={`mailto:${meta.contact.email}`} style="background: #111314; color: #fdd4bd">Email me</a>
 <a class="btn" href={meta.contact.linkedin} style="background: #f37f94; border: 2px solid #111314">LinkedIn</a>
 <a class="btn" href={meta.contact.github} style="border: 2px solid #111314">GitHub</a>
-{meta.contact.resume
-  ? <a class="btn" href={meta.contact.resume} style="border: 2px solid #111314">Résumé</a>
-  : <span class="btn" style="border: 2px dashed #111314">Résumé · coming soon</span>}
 </div>
 </div>
 </div>

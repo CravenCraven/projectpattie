@@ -1,0 +1,14 @@
+{
+  "main": {
+    "label": "almost finished",
+    "title": "Status dashboard",
+    "text": "I'm building a public status page for my homelab, and every number on it comes from Prometheus.",
+    "image": "/images/status-dashboard.jpg",
+    "imageAlt": "The status dashboard: 3 of 3 nodes ready, zero open ports",
+    "link": { "label": "Open it live", "url": "https://status.projectpattie.com" }
+  },
+  "also": [
+    { "title": "Wazuh SIEM", "label": "building now", "text": "Security monitoring that watches all three nodes." },
+    { "title": "Português para principiantes", "label": "building now", "text": "The textbook, out of the EPUB and into JSON for my Brasil homelab." }
+  ]
+}
